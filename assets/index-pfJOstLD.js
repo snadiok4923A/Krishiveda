@@ -12,7 +12,7 @@ NOT JUST THE FIELD.`,rule:!0,in:[.318,.348],out:[.408,.438]},{id:`descent`,layou
 YOU NEVER SEE.`,in:[.455,.482],out:[.512,.54]},{id:`roots`,layout:`right`,kicker:`Root zone`,title:`WHERE YIELD
 IS DECIDED.`,body:`Bottom → roots → stem → leaves. Uptake is the plant’s slowest, most honest signal.`,data:[{k:`Depth`,v:`0—40 CM`},{k:`Uptake`,v:`Active`}],in:[.562,.59],out:[.662,.688]},{id:`signal`,layout:`center`,kicker:`Biological signal`,title:`MATTER BECOMES
 INFORMATION.`,in:[.716,.742],out:[.762,.786]},{id:`dna`,layout:`left`,kicker:`Genome`,title:`INSIDE THE BIOLOGY
-OF THE CROP.`,body:`Genetics set the ceiling. The field decides how close a season gets to it.`,data:[{k:`Chromosomes`,v:`12`},{k:`Genes`,v:`≈37,000`}],in:[.802,.828],out:[.872,.896]},{id:`grain`,layout:`left-low`,kicker:`Seed anatomy`,title:`ORYZA SATIVA`,titleSm:!0,sub:`Paddy grain — longitudinal section`,in:[.906,.928],out:[.946,.957]}],Ve=[{sym:`N`,name:`Nitrogen`,note:`Growth + leaf development`,color:`#a9c86b`,speed:.19},{sym:`P`,name:`Phosphorus`,note:`Root + energy support`,color:`#d8a35f`,speed:.15},{sym:`K`,name:`Potassium`,note:`Strength + stress tolerance`,color:`#63d6bd`,speed:.17},{sym:`Fe`,name:`Iron`,note:`Chlorophyll + enzymes`,color:`#c9866a`,speed:.13},{sym:`Zn`,name:`Zinc`,note:`Early vigour`,color:`#9fb8d6`,speed:.12},{sym:`H₂O`,name:`Water`,note:`Transport + turgor`,color:`#7fbfd6`,speed:.24}],He={in:[.6,.626],out:[.678,.7]},Ue={culmTop:2.02,panicleTop:2.56,soilY:0,rootBottom:-1.95,soilFloor:-3.2,dnaY:-5.05,dnaHeight:1.7,grainY:-6.9,endY:-7.8};O.registerPlugin(k);var j={target:0,p:0,v:0,dir:1,chapter:0,ready:!1},We=new Set,Ge=null,Ke=null;function qe(e){for(let t=ze.length-1;t>=0;t--)if(e>=ze[t].at)return t;return 0}function Je(e,t){Ge&&Ge.raf(e*1e3);let n=Math.min(t,60)/1e3;j.p=Ne(j.p,j.target,9.5,n);let r=qe(j.target);r!==j.chapter&&(j.chapter=r,We.forEach(e=>e(r)))}function Ye({reducedMotion:e=!1}={}){return Ge?{lenis:Ge,st:Ke}:(`scrollRestoration`in history&&(history.scrollRestoration=`manual`),window.scrollTo(0,0),Ge=new fe({duration:1.25,lerp:e?1:.085,smoothWheel:!e,syncTouch:!1,wheelMultiplier:.92,touchMultiplier:1.5,gestureOrientation:`vertical`,autoRaf:!1}),Ge.on(`scroll`,k.update),O.ticker.add(Je),O.ticker.lagSmoothing(0),Ke=k.create({trigger:`#scroll-track`,start:`top top`,end:`bottom bottom`,onUpdate:e=>{j.target=e.progress,j.v=e.getVelocity(),j.dir=e.direction}}),j.ready=!0,requestAnimationFrame(()=>k.refresh()),{lenis:Ge,st:Ke})}function Xe(){O.ticker.remove(Je),Ke&&Ke.kill(),Ge&&Ge.destroy(),Ge=null,Ke=null,j.ready=!1}function Ze(){return Ge}var M=e=>new ne(e),N={uTime:{value:0},uProgress:{value:0},uDepth:{value:0},uFogColor:{value:M(`#0d130e`)},uFogDensity:{value:.055},uSunDir:{value:new w(-.42,.58,-.7).normalize()},uSunColor:{value:M(`#f6e6c8`)},uSunI:{value:.65},uSkyColor:{value:M(`#18241d`)},uAmbient:{value:M(`#18241b`)},uAmbientI:{value:.46},uSoilLight:{value:0},uBioLight:{value:0}},Qe=[[0,M(`#0d130e`)],[.3,M(`#0c120d`)],[.45,M(`#161009`)],[.56,M(`#1c1208`)],[.66,M(`#140c07`)],[.75,M(`#080a0c`)],[.85,M(`#040608`)],[1,M(`#020304`)]],$e=[[0,.055],[.3,.06],[.45,.11],[.56,.19],[.62,.17],[.72,.13],[.82,.095],[.9,.07],[1,.055]],et=[[0,M(`#18241d`)],[.32,M(`#162019`)],[.5,M(`#1e140a`)],[.62,M(`#110905`)],[.78,M(`#06080b`)],[1,M(`#020304`)]],tt=[[0,.65],[.44,.62],[.52,.34],[.58,.08],[.64,0],[1,0]],nt=[[.46,0],[.58,1],[.7,.92],[.8,.35],[.88,0],[1,0]],rt=[[.68,0],[.8,.7],[.87,1],[.96,.6],[1,.28]],it=[[0,.46],[.45,.4],[.58,.2],[.8,.12],[1,.07]],at={sun:.65,soil:0,bio:0,depth:0,atmo:1,particleDensity:.25};function ot(e,t){N.uTime.value=t,N.uProgress.value=e;let n=Me(.44,.62,e);N.uDepth.value=n,Ie(Qe,e,N.uFogColor.value),Ie(et,e,N.uSkyColor.value),N.uFogDensity.value=Pe($e,e),N.uSunI.value=Pe(tt,e),N.uAmbientI.value=Pe(it,e),N.uSoilLight.value=Pe(nt,e),N.uBioLight.value=Pe(rt,e),at.sun=N.uSunI.value,at.soil=N.uSoilLight.value,at.bio=N.uBioLight.value,at.depth=n,at.atmo=1-Me(.5,.66,e),at.particleDensity=Oe(.22+e*1.15,0,1.35)}var st={focus:3.3,target:new w(0,1.2,0),position:new w(.62,1.3,3.3)},ct=Math.PI/180,lt=1.7,ut=new w,dt=new w,P=new w,ft=new w;function pt({mobile:e=!1}){let{camera:t,size:n}=m();return(0,A.useEffect)(()=>{Fe(ve,j.p,P),Fe(ye,j.p,ft),t.position.copy(P),t.lookAt(ft)},[t]),s((r,i)=>{let a=j.p,o=r.clock.elapsedTime;Fe(ve,a,ut),Fe(ye,a,dt),e&&(ut.x*=1.04,ut.z*=1.12);let s=1-at.depth*.6;ut.x+=Math.sin(o*.21)*.014*s,ut.y+=Math.cos(o*.17)*.011*s,dt.x+=Math.sin(o*.13)*.006*s;let c=5.5;P.set(Ne(P.x,ut.x,c,i),Ne(P.y,ut.y,c,i),Ne(P.z,ut.z,c,i)),ft.set(Ne(ft.x,dt.x,c,i),Ne(ft.y,dt.y,c,i),Ne(ft.z,dt.z,c,i));let l=Pe(xe,a);t.position.copy(P),t.up.set(Math.sin(l),Math.cos(l),0),t.lookAt(ft);let u=n.width/Math.max(n.height,1),d=Pe(be,a);u<lt&&(d=2*Math.atan(Math.tan(d*ct*.5)*(lt/u))/ct,d=Math.min(d,88)),t.fov=Ne(t.fov,d,6,i),t.updateProjectionMatrix(),st.position.copy(P),st.target.copy(ft),st.focus=P.distanceTo(ft)}),null}var F=`
+OF THE CROP.`,body:`Genetics set the ceiling. The field decides how close a season gets to it.`,data:[{k:`Chromosomes`,v:`12`},{k:`Genes`,v:`≈37,000`}],in:[.802,.828],out:[.872,.896]},{id:`grain`,layout:`left-low`,kicker:`Seed anatomy`,title:`ORYZA SATIVA`,titleSm:!0,sub:`Paddy grain — longitudinal section`,in:[.906,.928],out:[.946,.957]}],Ve=[{sym:`N`,name:`Nitrogen`,note:`Growth + leaf development`,color:`#a9c86b`,speed:.19},{sym:`P`,name:`Phosphorus`,note:`Root + energy support`,color:`#d8a35f`,speed:.15},{sym:`K`,name:`Potassium`,note:`Strength + stress tolerance`,color:`#63d6bd`,speed:.17},{sym:`Fe`,name:`Iron`,note:`Chlorophyll + enzymes`,color:`#c9866a`,speed:.13},{sym:`Zn`,name:`Zinc`,note:`Early vigour`,color:`#9fb8d6`,speed:.12},{sym:`H₂O`,name:`Water`,note:`Transport + turgor`,color:`#7fbfd6`,speed:.24}],He={in:[.6,.626],out:[.678,.7]},Ue={culmTop:2.02,panicleTop:2.56,soilY:0,rootBottom:-1.95,soilFloor:-3.2,dnaY:-5.05,dnaHeight:1.7,grainY:-6.9,endY:-7.8};O.registerPlugin(k);var j={target:0,p:0,v:0,dir:1,chapter:0,ready:!1},We=new Set,Ge=null,Ke=null;function qe(e){for(let t=ze.length-1;t>=0;t--)if(e>=ze[t].at)return t;return 0}function Je(e,t){Ge&&Ge.raf(e*1e3);let n=Math.min(t,60)/1e3;j.p=Ne(j.p,j.target,9.5,n);let r=qe(j.target);r!==j.chapter&&(j.chapter=r,We.forEach(e=>e(r)))}function Ye({reducedMotion:e=!1}={}){return Ge?{lenis:Ge,st:Ke}:(`scrollRestoration`in history&&(history.scrollRestoration=`manual`),window.scrollTo(0,0),Ge=new fe({duration:1.25,lerp:e?1:.085,smoothWheel:!e,syncTouch:!1,wheelMultiplier:.92,touchMultiplier:1.5,gestureOrientation:`vertical`,autoRaf:!1}),Ge.on(`scroll`,k.update),O.ticker.add(Je),O.ticker.lagSmoothing(0),Ke=k.create({trigger:`#scroll-track`,start:`top top`,end:`bottom bottom`,onUpdate:e=>{j.target=e.progress,j.v=e.getVelocity(),j.dir=e.direction}}),j.ready=!0,requestAnimationFrame(()=>k.refresh()),{lenis:Ge,st:Ke})}function Xe(){O.ticker.remove(Je),Ke&&Ke.kill(),Ge&&Ge.destroy(),Ge=null,Ke=null,j.ready=!1}function Ze(){return Ge}var M=e=>new ne(e),N={uTime:{value:0},uProgress:{value:0},uDepth:{value:0},uFogColor:{value:M(`#0e1510`)},uFogDensity:{value:.055},uSunDir:{value:new w(-.35,.88,-.32).normalize()},uSunColor:{value:M(`#faefe0`)},uSunI:{value:.48},uSkyColor:{value:M(`#18241d`)},uAmbient:{value:M(`#162219`)},uAmbientI:{value:.45},uSoilLight:{value:0},uBioLight:{value:0}},Qe=[[0,M(`#0e1510`)],[.3,M(`#0d140f`)],[.45,M(`#161009`)],[.56,M(`#1c1208`)],[.66,M(`#140c07`)],[.75,M(`#080a0c`)],[.85,M(`#040608`)],[1,M(`#020304`)]],$e=[[0,.055],[.3,.06],[.45,.11],[.56,.19],[.62,.17],[.72,.13],[.82,.095],[.9,.07],[1,.055]],et=[[0,M(`#18241d`)],[.32,M(`#162019`)],[.5,M(`#1e140a`)],[.62,M(`#110905`)],[.78,M(`#06080b`)],[1,M(`#020304`)]],tt=[[0,.48],[.44,.45],[.52,.28],[.58,.06],[.64,0],[1,0]],nt=[[.46,0],[.58,1],[.7,.92],[.8,.35],[.88,0],[1,0]],rt=[[.68,0],[.8,.7],[.87,1],[.96,.6],[1,.28]],it=[[0,.45],[.45,.4],[.58,.2],[.8,.12],[1,.07]],at={sun:.48,soil:0,bio:0,depth:0,atmo:1,particleDensity:.25};function ot(e,t){N.uTime.value=t,N.uProgress.value=e;let n=Me(.44,.62,e);N.uDepth.value=n,Ie(Qe,e,N.uFogColor.value),Ie(et,e,N.uSkyColor.value),N.uFogDensity.value=Pe($e,e),N.uSunI.value=Pe(tt,e),N.uAmbientI.value=Pe(it,e),N.uSoilLight.value=Pe(nt,e),N.uBioLight.value=Pe(rt,e),at.sun=N.uSunI.value,at.soil=N.uSoilLight.value,at.bio=N.uBioLight.value,at.depth=n,at.atmo=1-Me(.5,.66,e),at.particleDensity=Oe(.22+e*1.15,0,1.35)}var st={focus:3.3,target:new w(0,1.2,0),position:new w(.62,1.3,3.3)},ct=Math.PI/180,lt=1.7,ut=new w,dt=new w,P=new w,ft=new w;function pt({mobile:e=!1}){let{camera:t,size:n}=m();return(0,A.useEffect)(()=>{Fe(ve,j.p,P),Fe(ye,j.p,ft),t.position.copy(P),t.lookAt(ft)},[t]),s((r,i)=>{let a=j.p,o=r.clock.elapsedTime;Fe(ve,a,ut),Fe(ye,a,dt),e&&(ut.x*=1.04,ut.z*=1.12);let s=1-at.depth*.6;ut.x+=Math.sin(o*.21)*.014*s,ut.y+=Math.cos(o*.17)*.011*s,dt.x+=Math.sin(o*.13)*.006*s;let c=5.5;P.set(Ne(P.x,ut.x,c,i),Ne(P.y,ut.y,c,i),Ne(P.z,ut.z,c,i)),ft.set(Ne(ft.x,dt.x,c,i),Ne(ft.y,dt.y,c,i),Ne(ft.z,dt.z,c,i));let l=Pe(xe,a);t.position.copy(P),t.up.set(Math.sin(l),Math.cos(l),0),t.lookAt(ft);let u=n.width/Math.max(n.height,1),d=Pe(be,a);u<lt&&(d=2*Math.atan(Math.tan(d*ct*.5)*(lt/u))/ct,d=Math.min(d,88)),t.fov=Ne(t.fov,d,6,i),t.updateProjectionMatrix(),st.position.copy(P),st.target.copy(ft),st.focus=P.distanceTo(ft)}),null}var F=`
 uniform float uTime;
 uniform float uProgress;
 uniform float uDepth;
@@ -248,48 +248,48 @@ void main() {
   base = mix(base, colDryTip, tipDry);
 
   /* ── 6. Canopy Self-Shadowing & Contact Ambient Occlusion ── */
-  /* Lower culms and inner foliage are naturally occluded by the canopy overhead */
+  /* Upper blades and tips catch direct light; deep canopy base is naturally shaded */
   float canopyHeight = smoothstep(-0.05, 0.85, vWorld.y);
   float contactAO = mix(0.38, 1.0, smoothstep(0.0, 0.32, vT));
-  float clusterOcclusion = contactAO * mix(0.55, 1.0, canopyHeight);
+  float clusterOcclusion = contactAO * mix(0.52, 1.0, canopyHeight);
 
-  /* ── 7. Directional Physical Lighting Model ── */
+  /* ── 7. Soft Cloud-Diffused Solar Directional Model ── */
   float ndl = dot(N, L);
-  /* Clear directional sunlight with soft penumbra wrap */
-  float sunPenumbra = clamp((ndl + 0.28) / 1.28, 0.0, 1.0);
-  float directSun = sunPenumbra * clusterOcclusion;
+  /* Heavily diffused overcast sunlight wrap */
+  float diffuseSun = clamp((ndl + 0.45) / 1.45, 0.0, 1.0);
+  float directLightTerm = diffuseSun * clusterOcclusion;
 
-  /* Cool atmospheric sky fill from upper hemisphere */
+  /* Cool overcast sky fill from overhead hemisphere */
   float skyHemi = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
-  vec3 skyLight = uSkyColor * skyHemi * 1.15 * clusterOcclusion;
+  vec3 skyFill = uSkyColor * (skyHemi * 1.15) * clusterOcclusion;
 
-  /* Warm earthy bounce light reflecting from the flooded soil beneath */
+  /* Warm loam bounce from flooded soil below */
   float groundHemi = clamp(-N.y * 0.5 + 0.5, 0.0, 1.0);
   vec3 groundBounce = vec3(0.14, 0.09, 0.05) * groundHemi * (1.0 - canopyHeight * 0.55) * contactAO;
 
-  vec3 ambientTotal = skyLight + groundBounce;
-  /* Safe minimum ambient floor preventing pitch-black crush */
-  ambientTotal = max(ambientTotal, vec3(0.08, 0.12, 0.08) * contactAO);
+  vec3 ambientTotal = skyFill + groundBounce;
+  /* Safe minimum ambient floor so shadow details are always readable */
+  ambientTotal = max(ambientTotal, vec3(0.09, 0.12, 0.08) * contactAO);
 
-  /* Direct filtered sunlight */
-  vec3 directLight = uSunColor * uSunI * directSun * 0.88;
-  vec3 lit = base * (ambientTotal + directLight);
+  /* Weak, warm, cloud-filtered direct sunlight */
+  vec3 directSun = uSunColor * (uSunI * directLightTerm * 1.10);
+  vec3 lit = base * (ambientTotal + directSun);
 
-  /* Subsurface transmission: realistic backlit translucency when viewing into the sun */
-  float trans = pow(clamp(dot(V, -L) * 0.52 + 0.48, 0.0, 1.0), 3.2);
+  /* Subsurface transmission: soft diffuse translucency through leaf tissue */
+  float trans = pow(clamp(dot(V, -L) * 0.52 + 0.48, 0.0, 1.0), 2.8);
   vec3 sssColor = mix(colBladeSun, colMidrib, midribMask * 0.45);
-  lit += sssColor * (uSunColor * (uSunI * trans * 0.22 * canopyHeight) + uSkyColor * trans * 0.08);
+  lit += sssColor * (uSunColor * (uSunI * trans * 0.24 * canopyHeight) + uSkyColor * trans * 0.08);
 
-  /* Longitudinal waxy cuticle specular sheen */
+  /* Soft diffused waxy cuticle sheen */
   vec3 H = normalize(L + V);
   float ndh = max(dot(N, H), 0.0);
   float ndv = max(dot(N, V), 0.0);
-  float specSharp = pow(ndh, 48.0) * uSpec * uSunI * directSun * 0.55;
-  float specSoft  = pow(ndh, 14.0) * uSpec * uSunI * directSun * 0.16;
-  float fres = pow(1.0 - ndv, 3.4);
+  float specSharp = pow(ndh, 36.0) * uSpec * uSunI * directLightTerm * 0.45;
+  float specSoft  = pow(ndh, 12.0) * uSpec * uSunI * directLightTerm * 0.14;
+  float fres = pow(1.0 - ndv, 3.2);
 
-  vec3 col = lit + (specSharp + specSoft) * vec3(0.80, 0.90, 0.78) + uSkyColor * fres * 0.16 * clusterOcclusion;
-  col += base * subsurfaceLight(N, V, fres) * 0.30;
+  vec3 col = lit + (specSharp + specSoft) * vec3(0.80, 0.90, 0.78) + uSkyColor * fres * 0.14 * clusterOcclusion;
+  col += base * subsurfaceLight(N, V, fres) * 0.25;
 
   col *= vTint;
   col *= mix(1.0, 0.85, uDepth);
@@ -367,14 +367,15 @@ void main() {
   float microGroove = 0.5 + 0.5 * sin(vUv.x * 96.0);
   base *= 0.96 + 0.05 * fibre + 0.02 * microGroove;
 
-  /* ── Canopy Height Occlusion & Contact AO ── */
+  /* ── Canopy Height Occlusion & Contact AO (Stems Meeting Soil) ── */
   float canopyHeight = smoothstep(-0.05, 0.85, vWorld.y);
-  float contactAO = mix(0.45, 1.0, smoothstep(0.0, 0.25, vT)) * mix(0.60, 1.0, canopyHeight);
+  float soilContactAO = mix(0.35, 1.0, smoothstep(0.0, 0.30, vWorld.y + 0.05));
+  float contactAO = mix(0.45, 1.0, smoothstep(0.0, 0.25, vT)) * soilContactAO * mix(0.55, 1.0, canopyHeight);
 
-  /* ── Directional Lighting Model ── */
+  /* ── Soft Cloud-Diffused Solar Model ── */
   float ndl = dot(N, L);
-  float sunPenumbra = clamp((ndl + 0.28) / 1.28, 0.0, 1.0);
-  float directSun = sunPenumbra * contactAO;
+  float diffuseSun = clamp((ndl + 0.45) / 1.45, 0.0, 1.0);
+  float directLightTerm = diffuseSun * contactAO;
 
   /* Cool atmospheric sky fill */
   float skyHemi = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
@@ -387,16 +388,16 @@ void main() {
   vec3 ambientTotal = skyLight + groundBounce;
   ambientTotal = max(ambientTotal, vec3(0.07, 0.10, 0.07) * contactAO);
 
-  /* Direct filtered sunlight */
-  vec3 directLight = uSunColor * uSunI * directSun * 0.85;
-  vec3 col = base * (ambientTotal + directLight);
+  /* Weak, warm, cloud-filtered direct sunlight */
+  vec3 directSun = uSunColor * (uSunI * directLightTerm * 1.05);
+  vec3 col = base * (ambientTotal + directSun);
 
   float fres = pow(1.0 - max(dot(N, V), 0.0), 3.2);
   col += base * subsurfaceLight(N, V, fres) * 0.25;
 
   /* Specular highlight with waxy cuticle gloss */
   vec3 H = normalize(L + V);
-  float spec = pow(max(dot(N, H), 0.0), 40.0) * uSpec * uSunI * directSun * 0.65;
+  float spec = pow(max(dot(N, H), 0.0), 36.0) * uSpec * uSunI * directLightTerm * 0.55;
   col += (spec * vec3(0.80, 0.90, 0.78) + uSkyColor * fres * 0.14 * contactAO);
 
   /* Sap / uptake pulse travelling along the length */
@@ -515,9 +516,9 @@ void main() {
   float tipAwn = smoothstep(0.85, 1.0, vT);
   base = mix(base, colApiculus, tipAwn * (0.65 + 0.35 * ripe));
 
-  /* ── 4. Directional Physical Lighting & Grain Highlights ── */
+  /* ── 4. Soft Cloud-Diffused Lighting & Grain Highlights ── */
   float ndl = dot(N, L);
-  float sunPenumbra = clamp((ndl + 0.30) / 1.30, 0.0, 1.0);
+  float diffuseSun = clamp((ndl + 0.45) / 1.45, 0.0, 1.0);
 
   /* Cool atmospheric sky fill */
   float skyHemi = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
@@ -530,14 +531,14 @@ void main() {
   vec3 ambientTotal = skyLight + groundBounce;
   ambientTotal = max(ambientTotal, vec3(0.09, 0.11, 0.07));
 
-  /* Direct filtered sunlight */
-  vec3 directLight = uSunColor * uSunI * sunPenumbra * 0.92;
-  vec3 col = base * (ambientTotal + directLight);
+  /* Weak, warm, cloud-filtered direct sunlight */
+  vec3 directSun = uSunColor * (uSunI * diffuseSun * 1.15);
+  vec3 col = base * (ambientTotal + directSun);
 
   /* Warm subtle translucent subsurface scattering through golden husk */
-  float trans = pow(clamp(dot(V, -L) * 0.52 + 0.48, 0.0, 1.0), 3.0);
+  float trans = pow(clamp(dot(V, -L) * 0.52 + 0.48, 0.0, 1.0), 2.8);
   vec3 sssGold = mix(colImmature, colRipeGold, ripe);
-  col += sssGold * uSunColor * (uSunI * trans * 0.25);
+  col += sssGold * uSunColor * (uSunI * trans * 0.28);
 
   float fres = pow(1.0 - max(dot(N, V), 0.0), 3.2);
   col += base * subsurfaceLight(N, V, fres) * 0.25;
@@ -545,8 +546,8 @@ void main() {
   /* Satiny cuticle specular sheen */
   vec3 H = normalize(L + V);
   float ndh = max(dot(N, H), 0.0);
-  float specSharp = pow(ndh, 40.0) * 0.40 * uSunI * sunPenumbra * (0.4 + ripe * 0.6);
-  float specSoft  = pow(ndh, 14.0) * 0.12 * uSunI * sunPenumbra * (0.4 + ripe * 0.6);
+  float specSharp = pow(ndh, 36.0) * 0.35 * uSunI * diffuseSun * (0.4 + ripe * 0.6);
+  float specSoft  = pow(ndh, 12.0) * 0.10 * uSunI * diffuseSun * (0.4 + ripe * 0.6);
   col += (specSharp + specSoft) * vec3(0.85, 0.80, 0.68) + uSkyColor * fres * 0.12;
 
   col = mix(uFogColor, col, uFade);
@@ -725,17 +726,20 @@ void main() {
   base *= 0.90 + 0.20 * microParticle;
   base *= 0.94 + 0.12 * nanoGrain;
 
-  /* ── Cast Shadow from Hero Plant & Surrounding Canopy Overhead ── */
-  float heroDist = length(vWorld.xz);
-  float heroShadow = 1.0 - exp(-heroDist * heroDist * 2.2) * 0.55;
+  /* ── Soft Directional Plant Shadows on Flooded Soil ── */
+  /* Hero plant cast shadow offset along the projected sun ray */
+  vec2 sunShadowOffset = -uSunDir.xz * 0.08;
+  vec2 shadowCoord = vWorld.xz + sunShadowOffset;
+  float heroDist = length(shadowCoord);
+  float heroShadow = 1.0 - exp(-heroDist * heroDist * 2.8) * 0.52;
 
   /* Directional sunlight calculation */
   float ndl = dot(N, L);
-  float wrap = clamp((ndl + 0.35) / 1.35, 0.0, 1.0);
+  float diffuseSun = clamp((ndl + 0.45) / 1.45, 0.0, 1.0);
 
   /* Ambient sky fill & ground bounce */
   vec3 ambientLight = uAmbient * uAmbientI * 1.15 + vec3(0.05, 0.04, 0.03);
-  vec3 directSun = uSunColor * uSunI * wrap * heroShadow * 0.85;
+  vec3 directSun = uSunColor * (uSunI * diffuseSun * heroShadow * 1.10);
   vec3 col = base * (ambientLight + directSun);
 
   if (!under) {
@@ -751,17 +755,17 @@ void main() {
     col += waterSkyColor * fres * waterReflect * 0.90;
 
     /* Sun glint on water surface with canopy shadow attenuation */
-    float sunGlintSharp = pow(ndh, 180.0) * 1.4 * uSunI * waterReflect * heroShadow;
-    float sunGlintSoft  = pow(ndh, 28.0) * 0.16 * uSunI * waterReflect * heroShadow;
+    float sunGlintSharp = pow(ndh, 140.0) * 1.1 * uSunI * waterReflect * heroShadow;
+    float sunGlintSoft  = pow(ndh, 24.0) * 0.14 * uSunI * waterReflect * heroShadow;
     col += uSunColor * (sunGlintSharp + sunGlintSoft);
 
     /* 2. Moist soil sheen on damp mud around water */
     float mudSheen = wetTransition * (1.0 - waterMask) * 0.65;
-    col += vec3(0.14, 0.11, 0.08) * pow(ndh, 16.0) * mudSheen * uSunI * 0.32 * heroShadow;
-    col += uSkyColor * fres * mudSheen * 0.20;
+    col += vec3(0.14, 0.11, 0.08) * pow(ndh, 16.0) * mudSheen * uSunI * 0.28 * heroShadow;
+    col += uSkyColor * fres * mudSheen * 0.18;
 
     /* 3. Micro-facet mineral glints on dry quartz sand particles */
-    float sandGlint = pow(ndh, 50.0) * sandSpecks * uSunI * 0.5 * heroShadow;
+    float sandGlint = pow(ndh, 50.0) * sandSpecks * uSunI * 0.45 * heroShadow;
     col += mineralQuartz * sandGlint;
   } else {
     /* Seen from below: lit ceiling of the subterranean world */
