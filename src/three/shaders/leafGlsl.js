@@ -9,7 +9,8 @@ import {
 
 /* Leaf blades — hero plant (non-instanced) and the surrounding field
  * (instanced). Parallel venation, midrib ridge, waxy cuticle sheen, and translucency.
- * Natural agricultural photography lighting integrated with the environment. */
+ * Multi-source physical lighting: directional sunlight, cool sky fill, warm earth bounce,
+ * canopy self-shadowing, and contact ambient occlusion. */
 
 export const LEAF_VERT = /* glsl */ `
 ${ENV_UNIFORMS}
@@ -103,85 +104,91 @@ void main() {
   float midribCrease = (vUv.x - 0.5) * smoothstep(0.12, 0.0, abs(vUv.x - 0.5));
   vec3 tangentX = normalize(cross(vec3(0.0, 1.0, 0.0), N));
   if (length(tangentX) > 0.1) {
-    N = normalize(N + tangentX * (veinWave * 0.12 + midribCrease * 0.30));
+    N = normalize(N + tangentX * (veinWave * 0.14 + midribCrease * 0.28));
   }
 
-  /* ── 1. Authentic Rice/Paddy Leaf Green Palette ── */
-  vec3 colBaseSheath = vec3(0.10, 0.22, 0.11); // deep natural emerald sheath
-  vec3 colBladeBody  = vec3(0.19, 0.38, 0.16); // rich authentic medium paddy green
-  vec3 colBladeSun   = vec3(0.30, 0.52, 0.20); // natural warm sunlit green
-  vec3 colMidrib     = vec3(0.46, 0.66, 0.30); // pale olive-chartreuse midrib vein
-  vec3 colVeinLine   = vec3(0.27, 0.48, 0.20); // secondary parallel veins
-  vec3 colMargin     = vec3(0.34, 0.56, 0.24); // pale edge margin
-  vec3 colDryTip     = vec3(0.55, 0.44, 0.22); // mature straw tip
+  /* ── 1. Authentic Realistic Rice/Paddy Leaf Green Palette ── */
+  vec3 colBaseSheath = vec3(0.07, 0.15, 0.08); // deep natural emerald sheath
+  vec3 colBladeBody  = vec3(0.13, 0.27, 0.11); // rich medium agricultural paddy green
+  vec3 colBladeSun   = vec3(0.24, 0.39, 0.15); // natural warm sunlit green
+  vec3 colMidrib     = vec3(0.34, 0.50, 0.21); // pale olive-chartreuse midrib vein
+  vec3 colVeinLine   = vec3(0.19, 0.34, 0.13); // secondary parallel veins
+  vec3 colMargin     = vec3(0.25, 0.42, 0.16); // pale blade edge margin
+  vec3 colDryTip     = vec3(0.46, 0.35, 0.17); // mature straw tip
 
   /* Vertical base-to-tip gradient */
   vec3 base = mix(colBaseSheath, colBladeBody, smoothstep(0.0, 0.45, vT));
-  base = mix(base, colBladeSun, smoothstep(0.38, 0.85, vT) * 0.35);
+  base = mix(base, colBladeSun, smoothstep(0.38, 0.85, vT) * 0.32);
 
   /* ── 2. Prominent Central Midrib ── */
   float midribWidth = 0.042 * (1.0 - vT * 0.42);
   float midribDist = abs(vUv.x - 0.5);
   float midribMask = 1.0 - smoothstep(0.0, midribWidth, midribDist);
-  base = mix(base, colMidrib, midribMask * 0.65);
+  base = mix(base, colMidrib, midribMask * 0.60);
   base *= mix(1.0, 0.88, smoothstep(midribWidth * 0.6, midribWidth * 1.6, midribDist) * midribMask);
 
   /* ── 3. Longitudinal Parallel Secondary Veins ── */
   float parallelVeins = cos(dMid * 37.699);
   float veinStripe = smoothstep(0.32, 0.82, parallelVeins);
-  base = mix(base, colVeinLine, veinStripe * 0.24 * (1.0 - midribMask));
+  base = mix(base, colVeinLine, veinStripe * 0.22 * (1.0 - midribMask));
 
   /* Micro longitudinal cellular striations & chloroplast mottling */
   float microFibres = 0.5 + 0.5 * sin(dMid * 125.66);
-  float mottle = snoise(vWorld * 24.0) * 0.5 + 0.5;
-  base *= 0.94 + 0.09 * microFibres;
-  base *= 0.95 + 0.08 * mottle;
+  float mottle = snoise(vWorld * 28.0) * 0.5 + 0.5;
+  base *= 0.95 + 0.08 * microFibres;
+  base *= 0.96 + 0.07 * mottle;
 
   /* ── 4. Pale Blade Margin / Edges ── */
   float edgeMask = smoothstep(0.84, 1.0, dMid);
-  base = mix(base, colMargin, edgeMask * 0.35);
+  base = mix(base, colMargin, edgeMask * 0.30);
 
   /* ── 5. Mature Natural Tip Warmth ── */
-  float tipDry = smoothstep(0.82, 1.0, vT) * (0.25 + uDry * 0.45);
+  float tipDry = smoothstep(0.82, 1.0, vT) * (0.25 + uDry * 0.40);
   base = mix(base, colDryTip, tipDry);
 
-  /* ── Environmental Lighting Integration ── */
+  /* ── 6. Canopy Self-Shadowing & Contact Ambient Occlusion ── */
+  /* Lower culms and inner foliage are naturally occluded by the canopy overhead */
+  float canopyHeight = smoothstep(-0.05, 0.85, vWorld.y);
+  float contactAO = mix(0.38, 1.0, smoothstep(0.0, 0.32, vT));
+  float clusterOcclusion = contactAO * mix(0.55, 1.0, canopyHeight);
+
+  /* ── 7. Directional Physical Lighting Model ── */
   float ndl = dot(N, L);
-  float wrap = clamp((ndl + 0.38) / 1.38, 0.0, 1.0);
-  /* Subsurface transmission: subtle translucent leaf glow */
-  float trans = pow(clamp(dot(-N, L) * 0.52 + 0.48, 0.0, 1.0), 2.8);
+  /* Clear directional sunlight with soft penumbra wrap */
+  float sunPenumbra = clamp((ndl + 0.28) / 1.28, 0.0, 1.0);
+  float directSun = sunPenumbra * clusterOcclusion;
 
-  /* Hemispherical environment ambient */
-  float skyHemi = N.y * 0.5 + 0.5;
-  vec3 skyAmbient = uSkyColor * skyHemi * 1.20;
-  vec3 groundBounce = (uAmbient * uAmbientI * 1.15 + vec3(0.06, 0.05, 0.04)) * (1.0 - skyHemi);
-  vec3 ambientTotal = skyAmbient + groundBounce;
+  /* Cool atmospheric sky fill from upper hemisphere */
+  float skyHemi = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
+  vec3 skyLight = uSkyColor * skyHemi * 1.15 * clusterOcclusion;
 
-  /* Clump self-shadowing ambient occlusion */
-  float clumpAo = mix(0.72, 1.0, smoothstep(0.0, 0.38, vT)) * (0.88 + 0.12 * skyHemi);
-  ambientTotal *= clumpAo;
+  /* Warm earthy bounce light reflecting from the flooded soil beneath */
+  float groundHemi = clamp(-N.y * 0.5 + 0.5, 0.0, 1.0);
+  vec3 groundBounce = vec3(0.14, 0.09, 0.05) * groundHemi * (1.0 - canopyHeight * 0.55) * contactAO;
 
-  /* Safe soft ambient floor so details remain visible in deep shade without glowing */
-  ambientTotal = max(ambientTotal, vec3(0.14, 0.20, 0.13));
+  vec3 ambientTotal = skyLight + groundBounce;
+  /* Safe minimum ambient floor preventing pitch-black crush */
+  ambientTotal = max(ambientTotal, vec3(0.08, 0.12, 0.08) * contactAO);
 
-  /* Direct filtered sunlight matching the environment */
-  vec3 directLight = uSunColor * uSunI * wrap * 0.92;
+  /* Direct filtered sunlight */
+  vec3 directLight = uSunColor * uSunI * directSun * 0.88;
   vec3 lit = base * (ambientTotal + directLight);
 
-  /* Subtle realistic leaf translucency */
+  /* Subsurface transmission: realistic backlit translucency when viewing into the sun */
+  float trans = pow(clamp(dot(V, -L) * 0.52 + 0.48, 0.0, 1.0), 3.2);
   vec3 sssColor = mix(colBladeSun, colMidrib, midribMask * 0.45);
-  lit += sssColor * (uSunColor * (uSunI * trans * 0.35) + uSkyColor * trans * 0.12);
+  lit += sssColor * (uSunColor * (uSunI * trans * 0.22 * canopyHeight) + uSkyColor * trans * 0.08);
 
   /* Longitudinal waxy cuticle specular sheen */
   vec3 H = normalize(L + V);
   float ndh = max(dot(N, H), 0.0);
   float ndv = max(dot(N, V), 0.0);
-  float specSharp = pow(ndh, 42.0) * uSpec * uSunI * 0.55;
-  float specSoft  = pow(ndh, 12.0) * uSpec * uSunI * 0.16;
-  float fres = pow(1.0 - ndv, 3.2);
+  float specSharp = pow(ndh, 48.0) * uSpec * uSunI * directSun * 0.55;
+  float specSoft  = pow(ndh, 14.0) * uSpec * uSunI * directSun * 0.16;
+  float fres = pow(1.0 - ndv, 3.4);
 
-  vec3 col = lit + (specSharp + specSoft) * vec3(0.85, 0.95, 0.82) + uSkyColor * fres * 0.22;
-  col += base * subsurfaceLight(N, V, fres) * 0.5;
+  vec3 col = lit + (specSharp + specSoft) * vec3(0.80, 0.90, 0.78) + uSkyColor * fres * 0.16 * clusterOcclusion;
+  col += base * subsurfaceLight(N, V, fres) * 0.30;
 
   col *= vTint;
   col *= mix(1.0, 0.85, uDepth);

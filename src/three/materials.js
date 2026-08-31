@@ -19,36 +19,36 @@ import { SKY_VERT, SKY_FRAG } from "./shaders/skyGlsl";
 export const C = (hex) => new THREE.Color(hex);
 
 export const PALETTE = {
-    leafDeep: "#142c16",
-    leafLight: "#3a6b28",
-    leafEdge: "#6b9c44",
-    leafSss: "#5e9438",
-    culmA: "#1e381c",
-    culmB: "#4a6e30",
-    panicleA: "#344b22",
-    panicleB: "#647836",
-    spikeGreen: "#4d752c",
-    spikeGold: "#c29f45",
-    spikeTip: "#8c6e2e",
-    mud: "#1c130c",
-    wet: "#281b10",
-    algae: "#1c2817",
-    soilA: "#140c06",
-    soilB: "#352110",
-    rootA: "#5a4126",
-    rootB: "#b98a4e",
-    amber: "#d8a35f",
-    bio: "#63d6bd",
-    lime: "#a9c86b",
-    bone: "#e9e7dd",
-    hull: "#b8a05c",
-    hullDeep: "#7d6a33",
-    bran: "#8c5433",
-    branDeep: "#5a3320",
-    endo: "#e6e2d2",
-    endoDeep: "#b9b3a0",
-    germ: "#c9d17a",
-    germDeep: "#7f8a3c",
+    leafDeep: "#102412",
+    leafLight: "#2e5620",
+    leafEdge: "#527c34",
+    leafSss: "#4a742c",
+    culmA: "#142813",
+    culmB: "#385424",
+    panicleA: "#283c1b",
+    panicleB: "#4e622b",
+    spikeGreen: "#3e5e24",
+    spikeGold: "#a88636",
+    spikeTip: "#745622",
+    mud: "#18100a",
+    wet: "#22160d",
+    algae: "#182214",
+    soilA: "#120a05",
+    soilB: "#2e1c0d",
+    rootA: "#4c361e",
+    rootB: "#9e7440",
+    amber: "#c49050",
+    bio: "#52bfa8",
+    lime: "#94b25c",
+    bone: "#dedccd",
+    hull: "#a6904e",
+    hullDeep: "#6c5a28",
+    bran: "#7c482a",
+    branDeep: "#4c2a18",
+    endo: "#dad6c6",
+    endoDeep: "#a8a290",
+    germ: "#b8c06e",
+    germDeep: "#6e7832",
 };
 
 /** Scroll-driven values shared by every plant material. */
@@ -67,7 +67,7 @@ const mat = (vertexShader, fragmentShader, uniforms, opts = {}) =>
         ...opts,
     });
 
-export function makeLeafMaterial({ spec = 0.22, dry = 0 } = {}) {
+export function makeLeafMaterial({ spec = 0.2, dry = 0 } = {}) {
     return mat(
         LEAF_VERT,
         LEAF_FRAG,
@@ -93,7 +93,7 @@ export function makeStemMaterial({
     flowColor = PALETTE.lime,
     flowSpeed = 0.22,
     sway = 1,
-    spec = 0.18,
+    spec = 0.16,
     fadeU = plantU.uFade,
 } = {}) {
     return mat(STEM_VERT, STEM_FRAG, {
@@ -167,7 +167,7 @@ export function makeSeedMaterial({
             uKeyDir: {
                 value: new THREE.Vector3(-0.55, 0.62, 0.56).normalize(),
             },
-            uKeyColor: { value: C("#dfe4d8") },
+            uKeyColor: { value: C("#dedccd") },
             uKeyI: { value: 1 },
             uCut: { value: 0 },
             uCutStart: { value: cutStart },

@@ -124,15 +124,15 @@ void main() {
     N = normalize(N + vec3(-grad.x, 0.0, -grad.z) * bumpWeight);
   }
 
-  /* Deeper, richer agricultural soil color palette (subtly darker & more natural) */
-  vec3 soilDeepLoam   = vec3(0.11, 0.075, 0.045); // dark fertile humus loam
-  vec3 soilWarmBrown  = vec3(0.18, 0.12, 0.075);  // rich dark agricultural earth
-  vec3 soilOchre      = vec3(0.25, 0.17, 0.10);   // moist earthy loam & silt clods
-  vec3 soilLightCrumb = vec3(0.32, 0.22, 0.14);   // sunlit soil crumb edges
-  vec3 soilWetMud     = vec3(0.08, 0.055, 0.035); // saturated dark wet mud
-  vec3 mineralQuartz  = vec3(0.36, 0.30, 0.22);   // quartz sand / mineral granules
-  vec3 organicHumus   = vec3(0.04, 0.025, 0.015); // decomposed carbonaceous organic flecks
-  vec3 algaeFlora     = vec3(0.11, 0.16, 0.09);   // subtle living organic crust
+  /* Deeper, richer agricultural soil color palette */
+  vec3 soilDeepLoam   = vec3(0.10, 0.068, 0.040); // dark fertile humus loam
+  vec3 soilWarmBrown  = vec3(0.16, 0.110, 0.068); // rich dark agricultural earth
+  vec3 soilOchre      = vec3(0.23, 0.155, 0.090); // moist earthy loam & silt clods
+  vec3 soilLightCrumb = vec3(0.30, 0.205, 0.125); // sunlit soil crumb edges
+  vec3 soilWetMud     = vec3(0.07, 0.048, 0.030); // saturated dark wet mud
+  vec3 mineralQuartz  = vec3(0.34, 0.28, 0.20);   // quartz sand / mineral granules
+  vec3 organicHumus   = vec3(0.035, 0.022, 0.012); // decomposed carbonaceous organic flecks
+  vec3 algaeFlora     = vec3(0.10, 0.15, 0.08);   // subtle living organic crust
 
   /* Multi-scale soil noise components */
   float nMacro = fbm(vec3(vWorld.x * 0.45, 0.0, vWorld.z * 0.45));
@@ -183,13 +183,17 @@ void main() {
   base *= 0.90 + 0.20 * microParticle;
   base *= 0.94 + 0.12 * nanoGrain;
 
-  /* Lighting calculation */
-  float ndl = dot(N, L);
-  float wrap = clamp((ndl + 0.45) / 1.45, 0.0, 1.0);
+  /* ── Cast Shadow from Hero Plant & Surrounding Canopy Overhead ── */
+  float heroDist = length(vWorld.xz);
+  float heroShadow = 1.0 - exp(-heroDist * heroDist * 2.2) * 0.55;
 
-  /* Rich diffuse lighting with warm ambient ground bounce */
-  vec3 ambientLight = uAmbient * uAmbientI * 1.4 + vec3(0.07, 0.06, 0.05);
-  vec3 directSun = uSunColor * uSunI * wrap * 0.95;
+  /* Directional sunlight calculation */
+  float ndl = dot(N, L);
+  float wrap = clamp((ndl + 0.35) / 1.35, 0.0, 1.0);
+
+  /* Ambient sky fill & ground bounce */
+  vec3 ambientLight = uAmbient * uAmbientI * 1.15 + vec3(0.05, 0.04, 0.03);
+  vec3 directSun = uSunColor * uSunI * wrap * heroShadow * 0.85;
   vec3 col = base * (ambientLight + directSun);
 
   if (!under) {
@@ -201,21 +205,21 @@ void main() {
 
     /* 1. Water pools: sky reflection and sun specular */
     float waterReflect = waterMask * (1.0 - closeDetail * 0.35);
-    vec3 waterSkyColor = mix(uSkyColor * 1.2, vec3(0.14, 0.18, 0.16), 0.5);
-    col += waterSkyColor * fres * waterReflect * 0.95;
+    vec3 waterSkyColor = mix(uSkyColor * 1.15, vec3(0.12, 0.16, 0.14), 0.5);
+    col += waterSkyColor * fres * waterReflect * 0.90;
 
-    /* Sun glint on water surface */
-    float sunGlintSharp = pow(ndh, 180.0) * 1.5 * uSunI * waterReflect;
-    float sunGlintSoft  = pow(ndh, 28.0) * 0.18 * uSunI * waterReflect;
+    /* Sun glint on water surface with canopy shadow attenuation */
+    float sunGlintSharp = pow(ndh, 180.0) * 1.4 * uSunI * waterReflect * heroShadow;
+    float sunGlintSoft  = pow(ndh, 28.0) * 0.16 * uSunI * waterReflect * heroShadow;
     col += uSunColor * (sunGlintSharp + sunGlintSoft);
 
     /* 2. Moist soil sheen on damp mud around water */
     float mudSheen = wetTransition * (1.0 - waterMask) * 0.65;
-    col += vec3(0.16, 0.13, 0.10) * pow(ndh, 16.0) * mudSheen * uSunI * 0.38;
-    col += uSkyColor * fres * mudSheen * 0.25;
+    col += vec3(0.14, 0.11, 0.08) * pow(ndh, 16.0) * mudSheen * uSunI * 0.32 * heroShadow;
+    col += uSkyColor * fres * mudSheen * 0.20;
 
     /* 3. Micro-facet mineral glints on dry quartz sand particles */
-    float sandGlint = pow(ndh, 50.0) * sandSpecks * uSunI * 0.6;
+    float sandGlint = pow(ndh, 50.0) * sandSpecks * uSunI * 0.5 * heroShadow;
     col += mineralQuartz * sandGlint;
   } else {
     /* Seen from below: lit ceiling of the subterranean world */
@@ -224,11 +228,11 @@ void main() {
   }
 
   /* Subsurface soil light bounce */
-  col += base * subsurfaceLight(N, V, 0.0) * 0.6;
+  col += base * subsurfaceLight(N, V, 0.0) * 0.5;
 
-  /* ──── Soft horizon integration (NO harsh black edges!) ──── */
+  /* ──── Soft horizon integration ──── */
   float rimFade = smoothstep(0.72, 0.98, vT);
-  vec3 horizonHaze = mix(uSkyColor * 1.1, uFogColor * 1.1 + vec3(0.04, 0.05, 0.04), 0.5);
+  vec3 horizonHaze = mix(uSkyColor * 1.1, uFogColor * 1.1 + vec3(0.03, 0.04, 0.03), 0.5);
   col = mix(col, horizonHaze, rimFade);
 
   /* Distance fog with soft atmospheric blending */

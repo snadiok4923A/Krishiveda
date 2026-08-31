@@ -78,38 +78,46 @@ void main() {
   if (uNodes > 0.5) {
     float band = abs(sin(vT * uNodes * 3.14159));
     float nodeRing = smoothstep(0.95, 1.0, band);
-    vec3 colNode = mix(base, vec3(0.42, 0.58, 0.28), 0.40);
-    base = mix(base, colNode, nodeRing * 0.45);
+    vec3 colNode = mix(base, vec3(0.35, 0.48, 0.24), 0.38);
+    base = mix(base, colNode, nodeRing * 0.42);
   }
 
   /* Longitudinal cellulose fibres and subtle tactile grooving */
   float fibre = 0.5 + 0.5 * sin(vUv.x * 32.0 + hash11(floor(vT * 40.0)) * 6.0);
   float microGroove = 0.5 + 0.5 * sin(vUv.x * 96.0);
-  base *= 0.95 + 0.06 * fibre + 0.03 * microGroove;
+  base *= 0.96 + 0.05 * fibre + 0.02 * microGroove;
 
-  /* Environmental Lighting */
+  /* ── Canopy Height Occlusion & Contact AO ── */
+  float canopyHeight = smoothstep(-0.05, 0.85, vWorld.y);
+  float contactAO = mix(0.45, 1.0, smoothstep(0.0, 0.25, vT)) * mix(0.60, 1.0, canopyHeight);
+
+  /* ── Directional Lighting Model ── */
   float ndl = dot(N, L);
-  float wrap = clamp((ndl + 0.38) / 1.38, 0.0, 1.0);
-  float skyHemi = N.y * 0.5 + 0.5;
+  float sunPenumbra = clamp((ndl + 0.28) / 1.28, 0.0, 1.0);
+  float directSun = sunPenumbra * contactAO;
 
-  vec3 skyAmbient = uSkyColor * skyHemi * 1.20;
-  vec3 groundBounce = (uAmbient * uAmbientI * 1.15 + vec3(0.06, 0.05, 0.04)) * (1.0 - skyHemi);
-  vec3 ambientTotal = skyAmbient + groundBounce;
+  /* Cool atmospheric sky fill */
+  float skyHemi = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
+  vec3 skyLight = uSkyColor * skyHemi * 1.15 * contactAO;
 
-  /* Safe soft ambient floor so stem detail remains readable without glowing */
-  ambientTotal = max(ambientTotal, vec3(0.12, 0.18, 0.11));
+  /* Warm earth bounce from below */
+  float groundHemi = clamp(-N.y * 0.5 + 0.5, 0.0, 1.0);
+  vec3 groundBounce = vec3(0.14, 0.09, 0.05) * groundHemi * (1.0 - canopyHeight * 0.55) * contactAO;
+
+  vec3 ambientTotal = skyLight + groundBounce;
+  ambientTotal = max(ambientTotal, vec3(0.07, 0.10, 0.07) * contactAO);
 
   /* Direct filtered sunlight */
-  vec3 directLight = uSunColor * uSunI * wrap * 0.90;
+  vec3 directLight = uSunColor * uSunI * directSun * 0.85;
   vec3 col = base * (ambientTotal + directLight);
 
-  float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
-  col += base * subsurfaceLight(N, V, fres) * 0.4;
+  float fres = pow(1.0 - max(dot(N, V), 0.0), 3.2);
+  col += base * subsurfaceLight(N, V, fres) * 0.25;
 
   /* Specular highlight with waxy cuticle gloss */
   vec3 H = normalize(L + V);
-  float spec = pow(max(dot(N, H), 0.0), 36.0) * uSpec * uSunI * 0.65;
-  col += (spec * vec3(0.85, 0.95, 0.82) + uSkyColor * fres * 0.20);
+  float spec = pow(max(dot(N, H), 0.0), 40.0) * uSpec * uSunI * directSun * 0.65;
+  col += (spec * vec3(0.80, 0.90, 0.78) + uSkyColor * fres * 0.14 * contactAO);
 
   /* Sap / uptake pulse travelling along the length */
   if (uFlow > 0.001) {

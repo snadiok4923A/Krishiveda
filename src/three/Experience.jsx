@@ -101,22 +101,22 @@ function Post({ profile, degraded }) {
             ) : null}
             {bloom ? (
                 <Bloom
-                    intensity={degraded ? 0.35 : 0.52}
-                    luminanceThreshold={0.16}
-                    luminanceSmoothing={0.34}
-                    radius={0.74}
+                    intensity={degraded ? 0.18 : 0.26}
+                    luminanceThreshold={0.55}
+                    luminanceSmoothing={0.4}
+                    radius={0.65}
                     mipmapBlur
                 />
             ) : null}
             {post.ca && !degraded ? (
                 <ChromaticAberration
-                    offset={[0.0005, 0.0008]}
+                    offset={[0.0004, 0.0006]}
                     radialModulation
                     modulationOffset={0.4}
                 />
             ) : null}
-            <Vignette offset={0.42} darkness={0.38} />
-            <Noise opacity={0.022} premultiply />
+            <Vignette offset={0.42} darkness={0.34} />
+            <Noise opacity={0.018} premultiply />
         </EffectComposer>
     );
 }
@@ -141,10 +141,10 @@ export default function Experience({ profile, onReady }) {
                 stencil: false,
                 depth: true,
                 toneMapping: THREE.ACESFilmicToneMapping,
-                toneMappingExposure: 1.04,
+                toneMappingExposure: 0.98,
             }}
             onCreated={({ gl, scene }) => {
-                gl.setClearColor("#060a07", 1);
+                gl.setClearColor("#050806", 1);
                 scene.matrixWorldAutoUpdate = true;
             }}
         >
