@@ -8,10 +8,8 @@ import { sampleTrack } from "../lib/math";
 import { scroll } from "../lib/scroll";
 
 /**
- * The paddy field around the hero plant: one instanced blade geometry for the
- * crop and a single wide sheet for the flooded ground. Everything here is
- * deliberately darker than the hero plant — fog and depth of field turn it into
- * the soft, out-of-focus field the reference frames are built on.
+ * The surrounding paddy field: instanced multi-blade botanical hill clumps
+ * creating a realistic, dense, natural agricultural landscape around the hero plant.
  */
 export default function FieldBackdrop({ profile }) {
     const groundRef = useRef();
@@ -21,8 +19,13 @@ export default function FieldBackdrop({ profile }) {
             buildFieldBlades({
                 count: profile.fieldBlades,
                 near: profile.nearBlades,
-                outer: profile.isMobile ? 12 : 15,
-                segments: profile.tier === "low" ? 5 : 7,
+                outer: profile.isMobile ? 14 : 20,
+                segments:
+                    profile.tier === "low"
+                        ? 8
+                        : profile.tier === "mid"
+                          ? 12
+                          : 16,
             }),
         [profile],
     );
@@ -30,7 +33,7 @@ export default function FieldBackdrop({ profile }) {
     const ground = useMemo(
         () =>
             buildGroundPlane({
-                radius: 30,
+                radius: 32,
                 divisions: profile.tier === "low" ? 56 : 80,
             }),
         [profile],
@@ -38,7 +41,7 @@ export default function FieldBackdrop({ profile }) {
 
     const mats = useMemo(
         () => ({
-            blade: makeLeafMaterial({ spec: 0.16, dry: 0.22 }),
+            blade: makeLeafMaterial({ spec: 0.18, dry: 0.15 }),
             ground: makeGroundMaterial(),
         }),
         [],
@@ -65,8 +68,6 @@ export default function FieldBackdrop({ profile }) {
 
     useFrame(() => {
         const p = scroll.p;
-        /* the crop shares the hero plant's fade; the ground survives a little
-       longer because from below it is the lit ceiling of the soil world */
         blades.visible = sampleTrack(PLANT_FADE, p) > 0.01;
         groundRef.current.visible = p < 0.88;
     });

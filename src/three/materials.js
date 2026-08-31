@@ -19,17 +19,17 @@ import { SKY_VERT, SKY_FRAG } from "./shaders/skyGlsl";
 export const C = (hex) => new THREE.Color(hex);
 
 export const PALETTE = {
-    leafDeep: "#14381b",
-    leafLight: "#4fa838",
-    leafEdge: "#a2ea60",
-    leafSss: "#8ee650",
-    culmA: "#2a4e23",
-    culmB: "#7ea84d",
-    panicleA: "#4a6e32",
-    panicleB: "#98ab58",
-    spikeGreen: "#62963d",
-    spikeGold: "#d6b862",
-    spikeTip: "#9e843c",
+    leafDeep: "#142c16",
+    leafLight: "#3a6b28",
+    leafEdge: "#6b9c44",
+    leafSss: "#5e9438",
+    culmA: "#1e381c",
+    culmB: "#4a6e30",
+    panicleA: "#344b22",
+    panicleB: "#647836",
+    spikeGreen: "#4d752c",
+    spikeGold: "#c29f45",
+    spikeTip: "#8c6e2e",
     mud: "#1c130c",
     wet: "#281b10",
     algae: "#1c2817",
@@ -67,7 +67,7 @@ const mat = (vertexShader, fragmentShader, uniforms, opts = {}) =>
         ...opts,
     });
 
-export function makeLeafMaterial({ spec = 0.32, dry = 0 } = {}) {
+export function makeLeafMaterial({ spec = 0.22, dry = 0 } = {}) {
     return mat(
         LEAF_VERT,
         LEAF_FRAG,
@@ -93,7 +93,7 @@ export function makeStemMaterial({
     flowColor = PALETTE.lime,
     flowSpeed = 0.22,
     sway = 1,
-    spec = 0.22,
+    spec = 0.18,
     fadeU = plantU.uFade,
 } = {}) {
     return mat(STEM_VERT, STEM_FRAG, {
@@ -186,9 +186,6 @@ export function makeSkyMaterial() {
         SKY_VERT,
         SKY_FRAG,
         { uHaze: { value: 1 } },
-        {
-            side: THREE.BackSide,
-            depthWrite: false,
-        },
+        { side: THREE.BackSide, depthWrite: false },
     );
 }
