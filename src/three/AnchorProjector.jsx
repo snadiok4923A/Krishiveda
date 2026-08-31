@@ -1,0 +1,101 @@
+import { useMemo } from 'react'
+import * as THREE from 'three'
+import { useFrame } from '@react-three/fiber'
+import { CALLOUTS } from '../data/annotations'
+import { anchorSpaces, anchorScreen } from '../lib/anchors'
+import { fadeWindow, smoothstep } from '../lib/math'
+import { scroll } from '../lib/scroll'
+
+/**
+ * The bridge between the 3D world and the DOM callout layer: every frame each
+ * annotation anchor is projected to CSS pixels and written into `anchorScreen`.
+ * Nothing here touches React state — the SVG layer reads the same objects in its
+ * own loop, so labels track the plant without a single re-render.
+ *
+ * Entries are resolved out of the shared map each frame rather than cached here,
+ * so a remount (React's development double-mount included) can never leave the
+ * DOM layer reading objects nobody writes to any more.
+ */
+export default function AnchorProjector() {
+  const scratch = useMemo(
+    () => ({
+      v: new THREE.Vector3(),
+      mv: new THREE.Vector3(),
+      cam: new THREE.Vector3(),
+      inv: new THREE.Matrix4(),
+    }),
+    []
+  )
+
+  useFrame(({ camera, size }) => {
+    const p = scroll.p
+    const { v, mv, cam, inv } = scratch
+    const w = size.width
+    const h = size.height
+
+    for (let i = 0; i < CALLOUTS.length; i++) {
+      const c = CALLOUTS[i]
+      let e = anchorScreen.get(c.id)
+      if (!e) {
+        e = { x: 0, y: 0, fade: 0, front: false, depth: 0 }
+        anchorScreen.set(c.id, e)
+      }
+      let fade = fadeWindow(p, c.win[0], c.win[1], 0.02, 0.026)
+
+      if (fade < 0.002) {
+        e.fade = 0
+        e.front = false
+        continue
+      }
+
+      const space = c.group === 'world' ? null : anchorSpaces[c.group]
+      if (c.group !== 'world' && !space) {
+        e.fade = 0
+        e.front = false
+        continue
+      }
+
+      v.set(c.local[0], c.local[1], c.local[2])
+      if (space) {
+        /* the owning group may have been moved by a useFrame that ran after its
+           parent's matrix was last flushed — refresh it before projecting */
+        space.updateWorldMatrix(true, false)
+        v.applyMatrix4(space.matrixWorld)
+
+        if (c.hideBehind) {
+          inv.copy(space.matrixWorld).invert()
+          cam.copy(camera.position).applyMatrix4(inv)
+          const la = Math.hypot(c.local[0], c.local[2])
+          const lc = Math.hypot(cam.x, cam.z)
+          if (la > 1e-4 && lc > 1e-4) {
+            const cos = (c.local[0] * cam.x + c.local[2] * cam.z) / (la * lc)
+            fade *= smoothstep(-0.12, 0.3, cos)
+          }
+        }
+      }
+
+      mv.copy(v).applyMatrix4(camera.matrixWorldInverse)
+      const dist = -mv.z
+      if (dist < 0.04) {
+        e.fade = 0
+        e.front = false
+        continue
+      }
+
+      v.project(camera)
+      e.x = (v.x * 0.5 + 0.5) * w
+      e.y = (-v.y * 0.5 + 0.5) * h
+      e.depth = dist
+      e.fade = fade
+      /* a little slack outside the viewport so leaders can still swing in */
+      e.front =
+        fade > 0.004 &&
+        e.x > -w * 0.35 &&
+        e.x < w * 1.35 &&
+        e.y > -h * 0.3 &&
+        e.y < h * 1.3
+    }
+  })
+
+  return null
+}

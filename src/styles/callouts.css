@@ -1,0 +1,152 @@
+/* ============================================================
+   CALLOUTS — 3D-anchored technical HUD annotations
+   ============================================================ */
+
+.callouts {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.callouts__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.callouts__svg path {
+  fill: none;
+  stroke: rgba(233, 231, 221, 0.42);
+  stroke-width: 0.75;
+  vector-effect: non-scaling-stroke;
+  shape-rendering: geometricPrecision;
+}
+
+.callouts__svg .co-anchor {
+  fill: none;
+  stroke: rgba(233, 231, 221, 0.75);
+  stroke-width: 0.9;
+}
+
+.callouts__svg .co-core {
+  stroke: none;
+}
+
+.callouts__svg .co-halo {
+  fill: none;
+  stroke-width: 0.6;
+}
+
+/* per-accent line + node colouring */
+.co-g[data-accent='lime'] path { stroke: rgba(169, 200, 107, 0.5); }
+.co-g[data-accent='lime'] .co-anchor { stroke: rgba(169, 200, 107, 0.9); }
+.co-g[data-accent='lime'] .co-core { fill: #cbe38f; }
+.co-g[data-accent='lime'] .co-halo { stroke: rgba(169, 200, 107, 0.5); }
+
+.co-g[data-accent='bio'] path { stroke: rgba(99, 214, 189, 0.46); }
+.co-g[data-accent='bio'] .co-anchor { stroke: rgba(99, 214, 189, 0.88); }
+.co-g[data-accent='bio'] .co-core { fill: #8ff0dc; }
+.co-g[data-accent='bio'] .co-halo { stroke: rgba(99, 214, 189, 0.45); }
+
+.co-g[data-accent='amber'] path { stroke: rgba(216, 163, 95, 0.5); }
+.co-g[data-accent='amber'] .co-anchor { stroke: rgba(216, 163, 95, 0.9); }
+.co-g[data-accent='amber'] .co-core { fill: #efc48a; }
+.co-g[data-accent='amber'] .co-halo { stroke: rgba(216, 163, 95, 0.45); }
+
+.co-g[data-accent='bone'] .co-core { fill: #e9e7dd; }
+.co-g[data-accent='bone'] .co-halo { stroke: rgba(233, 231, 221, 0.4); }
+
+/* ---------- labels ---------- */
+
+.co {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 220px;
+  will-change: transform, opacity;
+  opacity: 0;
+  font-family: var(--font-mono);
+}
+
+.co[data-side='left'] {
+  text-align: right;
+}
+
+.co__code {
+  display: block;
+  font-size: 7.5px;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: rgba(154, 171, 146, 0.62);
+  margin-bottom: 5px;
+}
+
+.co__label {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(233, 231, 221, 0.94);
+  white-space: nowrap;
+}
+
+.co__text {
+  display: block;
+  margin-top: 7px;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  line-height: 1.5;
+  letter-spacing: 0.005em;
+  color: rgba(233, 231, 221, 0.48);
+  max-width: 210px;
+}
+
+.co__meta {
+  display: block;
+  margin-top: 8px;
+  font-size: 7.5px;
+  letter-spacing: 0.2em;
+  color: rgba(154, 171, 146, 0.45);
+  text-transform: uppercase;
+}
+
+.co[data-accent='lime'] .co__label { color: #eaf3d6; }
+.co[data-accent='bio'] .co__label { color: #ddfaf3; }
+.co[data-accent='amber'] .co__label { color: #f7e5cb; }
+
+/* compact variant for the dense "plant system" nodes */
+.co--node {
+  width: 160px;
+}
+.co--node .co__label {
+  font-size: 8.5px;
+  letter-spacing: 0.22em;
+  color: rgba(233, 231, 221, 0.8);
+}
+.co--node .co__text,
+.co--node .co__code {
+  display: none;
+}
+.co--node .co__meta {
+  margin-top: 4px;
+  display: block;
+}
+
+@media (max-width: 760px) {
+  .co {
+    width: 150px;
+  }
+  .co__text {
+    font-size: 10px;
+    max-width: 148px;
+  }
+  .co__label {
+    font-size: 8.5px;
+    letter-spacing: 0.18em;
+  }
+  .co--node .co__meta { display: none; }
+}

@@ -1,0 +1,248 @@
+/* ============================================================
+   HUD — persistent instrument frame
+   ============================================================ */
+
+.hud {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  font-family: var(--font-mono);
+  opacity: 0;
+  transition: opacity 1.2s var(--ease-out) 0.15s;
+}
+.hud[data-ready='1'] {
+  opacity: 1;
+}
+
+/* ---------- brand ---------- */
+
+.hud__brand {
+  position: absolute;
+  top: clamp(18px, 2.4vh, 34px);
+  left: var(--gut);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hud__mark {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  opacity: 0.92;
+}
+.hud__mark path,
+.hud__mark circle {
+  vector-effect: non-scaling-stroke;
+}
+
+.hud__wordmark {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 12.5px;
+  letter-spacing: 0.3em;
+  color: rgba(233, 231, 221, 0.9);
+  text-transform: uppercase;
+}
+
+.hud__tag {
+  margin-left: 12px;
+  padding-left: 12px;
+  border-left: 1px solid rgba(233, 231, 221, 0.14);
+  color: rgba(154, 171, 146, 0.62);
+  letter-spacing: 0.2em;
+  font-size: 8.5px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ---------- chapter readout (top right) ---------- */
+
+.hud__chapter {
+  position: absolute;
+  top: clamp(18px, 2.4vh, 34px);
+  right: calc(var(--gut) + 34px);
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.hud__chapter-id {
+  font-size: 8.5px;
+  letter-spacing: 0.24em;
+  color: rgba(169, 200, 107, 0.72);
+}
+
+.hud__chapter-name {
+  font-size: 9.5px;
+  letter-spacing: 0.22em;
+  color: rgba(233, 231, 221, 0.72);
+  text-transform: uppercase;
+  transition: opacity 0.5s var(--ease-out);
+}
+
+/* ---------- vertical progress rail (right) ---------- */
+
+.hud__rail {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--gut) * 0.52);
+  transform: translateY(-50%);
+  height: min(46vh, 420px);
+  width: 12px;
+  display: flex;
+  justify-content: center;
+}
+
+.hud__rail-line {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 1px;
+  transform: translateX(-50%);
+  background: rgba(233, 231, 221, 0.12);
+}
+
+.hud__rail-fill {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, rgba(169, 200, 107, 0.1), rgba(169, 200, 107, 0.85));
+  height: 0%;
+  box-shadow: 0 0 8px rgba(169, 200, 107, 0.35);
+}
+
+.hud__rail-knob {
+  position: absolute;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  margin-top: -4.5px;
+  border: 1px solid rgba(169, 200, 107, 0.9);
+  border-radius: 50%;
+  background: rgba(4, 6, 5, 0.8);
+}
+.hud__rail-knob::after {
+  content: '';
+  position: absolute;
+  inset: 2.5px;
+  border-radius: 50%;
+  background: var(--kv-lime);
+  opacity: 0.85;
+}
+
+.hud__tick {
+  position: absolute;
+  left: 50%;
+  width: 5px;
+  height: 1px;
+  background: rgba(233, 231, 221, 0.22);
+  transform: translateX(-50%);
+  transition: background 0.4s var(--ease-out), width 0.4s var(--ease-out);
+}
+.hud__tick[data-on='1'] {
+  background: rgba(169, 200, 107, 0.8);
+  width: 9px;
+}
+
+/* ---------- scroll cue (bottom left) ---------- */
+
+.hud__cue {
+  position: absolute;
+  bottom: clamp(18px, 3vh, 40px);
+  left: var(--gut);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: opacity 0.8s var(--ease-out), transform 0.8s var(--ease-out);
+}
+.hud__cue[data-hidden='1'] {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.hud__cue-ring {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(233, 231, 221, 0.18);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.hud__cue-ring::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  border: 1px solid rgba(169, 200, 107, 0.35);
+  clip-path: inset(0 0 55% 0);
+  animation: kv-spin 5.5s linear infinite;
+}
+.hud__cue-arrow {
+  width: 1px;
+  height: 13px;
+  background: linear-gradient(180deg, rgba(233, 231, 221, 0), rgba(233, 231, 221, 0.9));
+  animation: kv-drop 2.1s var(--ease-io) infinite;
+}
+
+.hud__cue-label {
+  font-size: 8.5px;
+  letter-spacing: 0.26em;
+  color: rgba(154, 171, 146, 0.7);
+  text-transform: uppercase;
+}
+
+@keyframes kv-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes kv-drop {
+  0% { transform: translateY(-6px); opacity: 0; }
+  35% { opacity: 1; }
+  100% { transform: translateY(7px); opacity: 0; }
+}
+
+/* ---------- telemetry (bottom right) ---------- */
+
+.hud__telemetry {
+  position: absolute;
+  bottom: clamp(18px, 3vh, 40px);
+  right: var(--gut);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  font-size: 8.5px;
+  letter-spacing: 0.2em;
+  color: rgba(154, 171, 146, 0.5);
+  text-transform: uppercase;
+}
+.hud__telemetry b {
+  font-weight: 400;
+  color: rgba(233, 231, 221, 0.72);
+}
+
+@media (max-width: 760px) {
+  .hud__tag,
+  .hud__telemetry {
+    display: none;
+  }
+  .hud__rail {
+    height: 30vh;
+    right: 12px;
+  }
+  .hud__chapter {
+    right: 30px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud__cue-ring::before,
+  .hud__cue-arrow {
+    animation: none;
+  }
+}

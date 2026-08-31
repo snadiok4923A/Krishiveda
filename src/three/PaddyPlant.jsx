@@ -1,0 +1,128 @@
+import { useMemo, useRef, useEffect } from 'react'
+import * as THREE from 'three'
+import { useFrame } from '@react-three/fiber'
+import { buildPaddyPlant } from './geometry/plant'
+import { buildGrainGeometry } from './geometry/panicle'
+import { makeLeafMaterial, makeStemMaterial, makeSpikeletMaterial, PALETTE } from './materials'
+import { instanced, randArray } from './objects'
+import { PLANT_ROT, PLANT_Y, PLANT_SCALE, PLANT_FADE } from '../data/camera'
+import { sampleTrack, fadeWindow, makeRng } from '../lib/math'
+import { scroll } from '../lib/scroll'
+import { setSpace } from '../lib/anchors'
+import { plantU } from './materials'
+
+/**
+ * The hero paddy plant, and the space every other part of the organism lives in.
+ * `plantSpace` carries the scroll-driven rotation the whole journey is built
+ * around; the aerial parts fade out once the camera is deep underground, while
+ * children (roots, streams, DNA, grain) stay put in the same coordinate frame.
+ */
+export default function PaddyPlant({ profile, children }) {
+  const space = useRef()
+  const aerial = useRef()
+
+  const built = useMemo(
+    () =>
+      buildPaddyPlant({
+        leafSegments: profile.leafSegments,
+        radial: profile.tubeRadial,
+      }),
+    [profile]
+  )
+
+  const mats = useMemo(
+    () => ({
+      leaf: makeLeafMaterial({ spec: 0.34 }),
+      culm: makeStemMaterial({
+        nodes: 7,
+        flow: 0,
+        flowColor: PALETTE.lime,
+        flowSpeed: 0.17,
+      }),
+      panicle: makeStemMaterial({
+        colorA: PALETTE.panicleA,
+        colorB: PALETTE.panicleB,
+        spec: 0.3,
+      }),
+      spikelet: makeSpikeletMaterial(),
+    }),
+    []
+  )
+
+  const spikelets = useMemo(() => {
+    const geo = buildGrainGeometry({
+      segments: profile.tier === 'low' ? 6 : 9,
+      rings: profile.tier === 'low' ? 7 : 10,
+    })
+    return instanced(geo, mats.spikelet, built.grains.instanceMatrix, built.grains.count, {
+      aInstRand: built.grains.rand,
+    })
+  }, [built, mats, profile])
+
+  useEffect(() => {
+    setSpace('plant', space.current)
+    return () => setSpace('plant', null)
+  }, [])
+
+  useEffect(
+    () => () => {
+      built.culms.dispose()
+      built.leaves.dispose()
+      built.panicleStems.dispose()
+      spikelets.geometry.dispose()
+      Object.values(mats).forEach((m) => m.dispose())
+    },
+    [built, mats, spikelets]
+  )
+
+  useFrame(() => {
+    const p = scroll.p
+    const g = space.current
+    if (!g) return
+    g.rotation.y = sampleTrack(PLANT_ROT, p)
+    g.position.y = sampleTrack(PLANT_Y, p)
+    const s = sampleTrack(PLANT_SCALE, p)
+    g.scale.setScalar(s)
+
+    const fade = sampleTrack(PLANT_FADE, p)
+    plantU.uFade.value = fade
+    aerial.current.visible = fade > 0.008
+
+    /* sap pulses climb the culm exactly while the uptake chapter is on screen */
+    mats.culm.uniforms.uFlow.value = fadeWindow(p, 0.54, 0.74, 0.06, 0.06) * 0.55
+  })
+
+  return (
+    <group ref={space}>
+      <group ref={aerial}>
+        <mesh geometry={built.culms} material={mats.culm} />
+        <mesh geometry={built.leaves} material={mats.leaf} />
+        <mesh geometry={built.panicleStems} material={mats.panicle} />
+        <primitive object={spikelets} />
+      </group>
+      {children}
+    </group>
+  )
+}
+
+/** Pollen / dust motes that ride the air around the plant. */
+export function useDustCloud(count, rng = makeRng(77)) {
+  return useMemo(() => {
+    const pos = new Float32Array(count * 3)
+    for (let i = 0; i < count; i++) {
+      const r = 0.4 + Math.pow(rng(), 0.6) * 7
+      const a = rng() * Math.PI * 2
+      pos[i * 3 + 0] = Math.cos(a) * r
+      pos[i * 3 + 1] = (rng() - 0.2) * 4.2
+      pos[i * 3 + 2] = Math.sin(a) * r
+    }
+    return {
+      position: pos,
+      aSeed: randArray(count, rng),
+      aScale: randArray(count, rng, 1.4, 0.35),
+      aTint: randArray(count, rng),
+    }
+  }, [count])
+}
+
+export { THREE }

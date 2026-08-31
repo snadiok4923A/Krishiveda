@@ -1,0 +1,160 @@
+import { useMemo, useRef, useState } from "react";
+import * as THREE from "three";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { PerformanceMonitor } from "@react-three/drei";
+import {
+    EffectComposer,
+    Bloom,
+    DepthOfField,
+    Vignette,
+    Noise,
+    ChromaticAberration,
+} from "@react-three/postprocessing";
+import CameraRig, { rigState } from "./CameraRig";
+import Atmosphere from "./Atmosphere";
+import FieldBackdrop from "./FieldBackdrop";
+import PaddyPlant from "./PaddyPlant";
+import SystemNodes from "./SystemNodes";
+import SoilWorld from "./SoilWorld";
+import RootSystem from "./RootSystem";
+import Genome from "./Genome";
+import RiceGrain from "./RiceGrain";
+import AnchorProjector from "./AnchorProjector";
+import { buildRootSystem } from "./geometry/roots";
+import { plantU } from "./materials";
+import { updateEnv } from "../lib/env";
+import { WIND, PLANT_MATURE } from "../data/camera";
+import { sampleTrack } from "../lib/math";
+import { scroll } from "../lib/scroll";
+
+/**
+ * The whole 3D layer.
+ *
+ * One driver (`Frame`) pushes the scroll position into the shared uniform
+ * blocks; every other component then reads those uniforms or `scroll.p`
+ * directly. Nothing animates on its own clock, which is what makes the journey
+ * reverse exactly when the page is scrolled back up.
+ */
+
+function Frame({ onReady }) {
+    const gl = useThree((s) => s.gl);
+    const painted = useRef(0);
+    useFrame((state) => {
+        const p = scroll.p;
+        updateEnv(p, state.clock.elapsedTime);
+        plantU.uWind.value = sampleTrack(WIND, p);
+        plantU.uMature.value = sampleTrack(PLANT_MATURE, p);
+        /* drawing-buffer height keeps point sizes stable through the FOV moves */
+        plantU.uViewH.value = gl.domElement.height || 1080;
+        /* shaders compile on the first render; three frames in, the field is really there */
+        if (painted.current < 4) {
+            painted.current += 1;
+            if (painted.current === 4 && onReady) onReady();
+        }
+    }, 0);
+    return null;
+}
+
+function Scene({ profile, onReady }) {
+    /* the root system is shared: it is drawn, it feeds the nutrient paths, and it
+     is the source cloud for the roots → DNA morph */
+    const roots = useMemo(
+        () =>
+            buildRootSystem({
+                tubes: profile.rootTubes,
+                strands: profile.rootStrands,
+                radial: profile.tier === "low" ? 4 : 5,
+            }),
+        [profile],
+    );
+
+    return (
+        <>
+            <Frame onReady={onReady} />
+            <CameraRig mobile={profile.isMobile} />
+            <Atmosphere profile={profile} />
+            <FieldBackdrop profile={profile} />
+            <SoilWorld profile={profile} />
+            <PaddyPlant profile={profile}>
+                <RootSystem profile={profile} roots={roots} />
+                <Genome profile={profile} roots={roots} />
+                <RiceGrain profile={profile} />
+            </PaddyPlant>
+            <SystemNodes />
+            <AnchorProjector />
+        </>
+    );
+}
+
+function Post({ profile, degraded }) {
+    const post = profile.post;
+    const dof = post.dof && !degraded;
+    const bloom = post.bloom;
+    return (
+        <EffectComposer multisampling={0} enableNormalPass={false}>
+            {dof ? (
+                <DepthOfField
+                    target={rigState.target}
+                    focusRange={0.022}
+                    bokehScale={post.bokehScale}
+                />
+            ) : null}
+            {bloom ? (
+                <Bloom
+                    intensity={degraded ? 0.35 : 0.52}
+                    luminanceThreshold={0.16}
+                    luminanceSmoothing={0.34}
+                    radius={0.74}
+                    mipmapBlur
+                />
+            ) : null}
+            {post.ca && !degraded ? (
+                <ChromaticAberration
+                    offset={[0.0005, 0.0008]}
+                    radialModulation
+                    modulationOffset={0.4}
+                />
+            ) : null}
+            <Vignette offset={0.42} darkness={0.38} />
+            <Noise opacity={0.022} premultiply />
+        </EffectComposer>
+    );
+}
+
+export default function Experience({ profile, onReady }) {
+    const [degraded, setDegraded] = useState(false);
+
+    return (
+        <Canvas
+            dpr={profile.dpr}
+            frameloop="always"
+            camera={{
+                fov: 33,
+                near: 0.02,
+                far: 140,
+                position: [0.62, 1.3, 3.3],
+            }}
+            gl={{
+                antialias: profile.tier !== "low",
+                alpha: false,
+                powerPreference: "high-performance",
+                stencil: false,
+                depth: true,
+                toneMapping: THREE.ACESFilmicToneMapping,
+                toneMappingExposure: 1.04,
+            }}
+            onCreated={({ gl, scene }) => {
+                gl.setClearColor("#060a07", 1);
+                scene.matrixWorldAutoUpdate = true;
+            }}
+        >
+            <PerformanceMonitor
+                bounds={() => [46, 61]}
+                flipflops={3}
+                onFallback={() => setDegraded(true)}
+            />
+            <Scene profile={profile} onReady={onReady} />
+            <Post profile={profile} degraded={degraded} />
+        </Canvas>
+    );
+}
