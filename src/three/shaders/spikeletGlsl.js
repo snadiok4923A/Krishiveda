@@ -122,9 +122,9 @@ void main() {
   float tipAwn = smoothstep(0.85, 1.0, vT);
   base = mix(base, colApiculus, tipAwn * (0.65 + 0.35 * ripe));
 
-  /* ── 4. Directional Physical Lighting & Grain Highlights ── */
+  /* ── 4. Soft Cloud-Diffused Lighting & Grain Highlights ── */
   float ndl = dot(N, L);
-  float sunPenumbra = clamp((ndl + 0.30) / 1.30, 0.0, 1.0);
+  float diffuseSun = clamp((ndl + 0.45) / 1.45, 0.0, 1.0);
 
   /* Cool atmospheric sky fill */
   float skyHemi = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
@@ -137,14 +137,14 @@ void main() {
   vec3 ambientTotal = skyLight + groundBounce;
   ambientTotal = max(ambientTotal, vec3(0.09, 0.11, 0.07));
 
-  /* Direct filtered sunlight */
-  vec3 directLight = uSunColor * uSunI * sunPenumbra * 0.92;
-  vec3 col = base * (ambientTotal + directLight);
+  /* Weak, warm, cloud-filtered direct sunlight */
+  vec3 directSun = uSunColor * (uSunI * diffuseSun * 1.15);
+  vec3 col = base * (ambientTotal + directSun);
 
   /* Warm subtle translucent subsurface scattering through golden husk */
-  float trans = pow(clamp(dot(V, -L) * 0.52 + 0.48, 0.0, 1.0), 3.0);
+  float trans = pow(clamp(dot(V, -L) * 0.52 + 0.48, 0.0, 1.0), 2.8);
   vec3 sssGold = mix(colImmature, colRipeGold, ripe);
-  col += sssGold * uSunColor * (uSunI * trans * 0.25);
+  col += sssGold * uSunColor * (uSunI * trans * 0.28);
 
   float fres = pow(1.0 - max(dot(N, V), 0.0), 3.2);
   col += base * subsurfaceLight(N, V, fres) * 0.25;
@@ -152,8 +152,8 @@ void main() {
   /* Satiny cuticle specular sheen */
   vec3 H = normalize(L + V);
   float ndh = max(dot(N, H), 0.0);
-  float specSharp = pow(ndh, 40.0) * 0.40 * uSunI * sunPenumbra * (0.4 + ripe * 0.6);
-  float specSoft  = pow(ndh, 14.0) * 0.12 * uSunI * sunPenumbra * (0.4 + ripe * 0.6);
+  float specSharp = pow(ndh, 36.0) * 0.35 * uSunI * diffuseSun * (0.4 + ripe * 0.6);
+  float specSoft  = pow(ndh, 12.0) * 0.10 * uSunI * diffuseSun * (0.4 + ripe * 0.6);
   col += (specSharp + specSoft) * vec3(0.85, 0.80, 0.68) + uSkyColor * fres * 0.12;
 
   col = mix(uFogColor, col, uFade);

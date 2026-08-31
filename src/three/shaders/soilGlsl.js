@@ -183,17 +183,20 @@ void main() {
   base *= 0.90 + 0.20 * microParticle;
   base *= 0.94 + 0.12 * nanoGrain;
 
-  /* ── Cast Shadow from Hero Plant & Surrounding Canopy Overhead ── */
-  float heroDist = length(vWorld.xz);
-  float heroShadow = 1.0 - exp(-heroDist * heroDist * 2.2) * 0.55;
+  /* ── Soft Directional Plant Shadows on Flooded Soil ── */
+  /* Hero plant cast shadow offset along the projected sun ray */
+  vec2 sunShadowOffset = -uSunDir.xz * 0.08;
+  vec2 shadowCoord = vWorld.xz + sunShadowOffset;
+  float heroDist = length(shadowCoord);
+  float heroShadow = 1.0 - exp(-heroDist * heroDist * 2.8) * 0.52;
 
   /* Directional sunlight calculation */
   float ndl = dot(N, L);
-  float wrap = clamp((ndl + 0.35) / 1.35, 0.0, 1.0);
+  float diffuseSun = clamp((ndl + 0.45) / 1.45, 0.0, 1.0);
 
   /* Ambient sky fill & ground bounce */
   vec3 ambientLight = uAmbient * uAmbientI * 1.15 + vec3(0.05, 0.04, 0.03);
-  vec3 directSun = uSunColor * uSunI * wrap * heroShadow * 0.85;
+  vec3 directSun = uSunColor * (uSunI * diffuseSun * heroShadow * 1.10);
   vec3 col = base * (ambientLight + directSun);
 
   if (!under) {
@@ -209,17 +212,17 @@ void main() {
     col += waterSkyColor * fres * waterReflect * 0.90;
 
     /* Sun glint on water surface with canopy shadow attenuation */
-    float sunGlintSharp = pow(ndh, 180.0) * 1.4 * uSunI * waterReflect * heroShadow;
-    float sunGlintSoft  = pow(ndh, 28.0) * 0.16 * uSunI * waterReflect * heroShadow;
+    float sunGlintSharp = pow(ndh, 140.0) * 1.1 * uSunI * waterReflect * heroShadow;
+    float sunGlintSoft  = pow(ndh, 24.0) * 0.14 * uSunI * waterReflect * heroShadow;
     col += uSunColor * (sunGlintSharp + sunGlintSoft);
 
     /* 2. Moist soil sheen on damp mud around water */
     float mudSheen = wetTransition * (1.0 - waterMask) * 0.65;
-    col += vec3(0.14, 0.11, 0.08) * pow(ndh, 16.0) * mudSheen * uSunI * 0.32 * heroShadow;
-    col += uSkyColor * fres * mudSheen * 0.20;
+    col += vec3(0.14, 0.11, 0.08) * pow(ndh, 16.0) * mudSheen * uSunI * 0.28 * heroShadow;
+    col += uSkyColor * fres * mudSheen * 0.18;
 
     /* 3. Micro-facet mineral glints on dry quartz sand particles */
-    float sandGlint = pow(ndh, 50.0) * sandSpecks * uSunI * 0.5 * heroShadow;
+    float sandGlint = pow(ndh, 50.0) * sandSpecks * uSunI * 0.45 * heroShadow;
     col += mineralQuartz * sandGlint;
   } else {
     /* Seen from below: lit ceiling of the subterranean world */

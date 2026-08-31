@@ -87,14 +87,15 @@ void main() {
   float microGroove = 0.5 + 0.5 * sin(vUv.x * 96.0);
   base *= 0.96 + 0.05 * fibre + 0.02 * microGroove;
 
-  /* ── Canopy Height Occlusion & Contact AO ── */
+  /* ── Canopy Height Occlusion & Contact AO (Stems Meeting Soil) ── */
   float canopyHeight = smoothstep(-0.05, 0.85, vWorld.y);
-  float contactAO = mix(0.45, 1.0, smoothstep(0.0, 0.25, vT)) * mix(0.60, 1.0, canopyHeight);
+  float soilContactAO = mix(0.35, 1.0, smoothstep(0.0, 0.30, vWorld.y + 0.05));
+  float contactAO = mix(0.45, 1.0, smoothstep(0.0, 0.25, vT)) * soilContactAO * mix(0.55, 1.0, canopyHeight);
 
-  /* ── Directional Lighting Model ── */
+  /* ── Soft Cloud-Diffused Solar Model ── */
   float ndl = dot(N, L);
-  float sunPenumbra = clamp((ndl + 0.28) / 1.28, 0.0, 1.0);
-  float directSun = sunPenumbra * contactAO;
+  float diffuseSun = clamp((ndl + 0.45) / 1.45, 0.0, 1.0);
+  float directLightTerm = diffuseSun * contactAO;
 
   /* Cool atmospheric sky fill */
   float skyHemi = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
@@ -107,16 +108,16 @@ void main() {
   vec3 ambientTotal = skyLight + groundBounce;
   ambientTotal = max(ambientTotal, vec3(0.07, 0.10, 0.07) * contactAO);
 
-  /* Direct filtered sunlight */
-  vec3 directLight = uSunColor * uSunI * directSun * 0.85;
-  vec3 col = base * (ambientTotal + directLight);
+  /* Weak, warm, cloud-filtered direct sunlight */
+  vec3 directSun = uSunColor * (uSunI * directLightTerm * 1.05);
+  vec3 col = base * (ambientTotal + directSun);
 
   float fres = pow(1.0 - max(dot(N, V), 0.0), 3.2);
   col += base * subsurfaceLight(N, V, fres) * 0.25;
 
   /* Specular highlight with waxy cuticle gloss */
   vec3 H = normalize(L + V);
-  float spec = pow(max(dot(N, H), 0.0), 40.0) * uSpec * uSunI * directSun * 0.65;
+  float spec = pow(max(dot(N, H), 0.0), 36.0) * uSpec * uSunI * directLightTerm * 0.55;
   col += (spec * vec3(0.80, 0.90, 0.78) + uSkyColor * fres * 0.14 * contactAO);
 
   /* Sap / uptake pulse travelling along the length */

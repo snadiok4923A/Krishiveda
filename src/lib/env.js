@@ -16,21 +16,22 @@ export const envU = {
     uProgress: { value: 0 },
     /** 0 = above ground, 1 = deep biology */
     uDepth: { value: 0 },
-    uFogColor: { value: c("#0d130e") },
+    uFogColor: { value: c("#0e1510") },
     uFogDensity: { value: 0.055 },
-    uSunDir: { value: new THREE.Vector3(-0.42, 0.58, -0.7).normalize() },
-    uSunColor: { value: c("#f6e6c8") },
-    uSunI: { value: 0.65 },
+    /** Sun high in the cloudy/misty overcast sky */
+    uSunDir: { value: new THREE.Vector3(-0.35, 0.88, -0.32).normalize() },
+    uSunColor: { value: c("#faefe0") },
+    uSunI: { value: 0.48 },
     uSkyColor: { value: c("#18241d") },
-    uAmbient: { value: c("#18241b") },
-    uAmbientI: { value: 0.46 },
+    uAmbient: { value: c("#162219") },
+    uAmbientI: { value: 0.45 },
     uSoilLight: { value: 0 },
     uBioLight: { value: 0 },
 };
 
 const FOG_COLOR = [
-    [0.0, c("#0d130e")],
-    [0.3, c("#0c120d")],
+    [0.0, c("#0e1510")],
+    [0.3, c("#0d140f")],
     [0.45, c("#161009")],
     [0.56, c("#1c1208")],
     [0.66, c("#140c07")],
@@ -61,10 +62,10 @@ const SKY_COLOR = [
 ];
 
 const SUN_I = [
-    [0.0, 0.65],
-    [0.44, 0.62],
-    [0.52, 0.34],
-    [0.58, 0.08],
+    [0.0, 0.48],
+    [0.44, 0.45],
+    [0.52, 0.28],
+    [0.58, 0.06],
     [0.64, 0.0],
     [1.0, 0.0],
 ];
@@ -87,7 +88,7 @@ const BIO_LIGHT = [
 ];
 
 const AMBIENT_I = [
-    [0.0, 0.46],
+    [0.0, 0.45],
     [0.45, 0.4],
     [0.58, 0.2],
     [0.8, 0.12],
@@ -96,7 +97,7 @@ const AMBIENT_I = [
 
 /** Derived per-frame values React components can read without re-rendering. */
 export const envState = {
-    sun: 0.65,
+    sun: 0.48,
     soil: 0,
     bio: 0,
     depth: 0,

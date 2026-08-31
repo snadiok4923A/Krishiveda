@@ -7,10 +7,9 @@ import {
     SNOISE,
 } from "./common";
 
-/* Leaf blades — hero plant (non-instanced) and the surrounding field
- * (instanced). Parallel venation, midrib ridge, waxy cuticle sheen, and translucency.
- * Multi-source physical lighting: directional sunlight, cool sky fill, warm earth bounce,
- * canopy self-shadowing, and contact ambient occlusion. */
+/* Leaf blades — hero plant and surrounding paddy field.
+ * Soft cloud-diffused physical lighting with canopy self-shadowing,
+ * contact ambient occlusion, and subtle waxy cuticle highlights. */
 
 export const LEAF_VERT = /* glsl */ `
 ${ENV_UNIFORMS}
@@ -147,48 +146,48 @@ void main() {
   base = mix(base, colDryTip, tipDry);
 
   /* ── 6. Canopy Self-Shadowing & Contact Ambient Occlusion ── */
-  /* Lower culms and inner foliage are naturally occluded by the canopy overhead */
+  /* Upper blades and tips catch direct light; deep canopy base is naturally shaded */
   float canopyHeight = smoothstep(-0.05, 0.85, vWorld.y);
   float contactAO = mix(0.38, 1.0, smoothstep(0.0, 0.32, vT));
-  float clusterOcclusion = contactAO * mix(0.55, 1.0, canopyHeight);
+  float clusterOcclusion = contactAO * mix(0.52, 1.0, canopyHeight);
 
-  /* ── 7. Directional Physical Lighting Model ── */
+  /* ── 7. Soft Cloud-Diffused Solar Directional Model ── */
   float ndl = dot(N, L);
-  /* Clear directional sunlight with soft penumbra wrap */
-  float sunPenumbra = clamp((ndl + 0.28) / 1.28, 0.0, 1.0);
-  float directSun = sunPenumbra * clusterOcclusion;
+  /* Heavily diffused overcast sunlight wrap */
+  float diffuseSun = clamp((ndl + 0.45) / 1.45, 0.0, 1.0);
+  float directLightTerm = diffuseSun * clusterOcclusion;
 
-  /* Cool atmospheric sky fill from upper hemisphere */
+  /* Cool overcast sky fill from overhead hemisphere */
   float skyHemi = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
-  vec3 skyLight = uSkyColor * skyHemi * 1.15 * clusterOcclusion;
+  vec3 skyFill = uSkyColor * (skyHemi * 1.15) * clusterOcclusion;
 
-  /* Warm earthy bounce light reflecting from the flooded soil beneath */
+  /* Warm loam bounce from flooded soil below */
   float groundHemi = clamp(-N.y * 0.5 + 0.5, 0.0, 1.0);
   vec3 groundBounce = vec3(0.14, 0.09, 0.05) * groundHemi * (1.0 - canopyHeight * 0.55) * contactAO;
 
-  vec3 ambientTotal = skyLight + groundBounce;
-  /* Safe minimum ambient floor preventing pitch-black crush */
-  ambientTotal = max(ambientTotal, vec3(0.08, 0.12, 0.08) * contactAO);
+  vec3 ambientTotal = skyFill + groundBounce;
+  /* Safe minimum ambient floor so shadow details are always readable */
+  ambientTotal = max(ambientTotal, vec3(0.09, 0.12, 0.08) * contactAO);
 
-  /* Direct filtered sunlight */
-  vec3 directLight = uSunColor * uSunI * directSun * 0.88;
-  vec3 lit = base * (ambientTotal + directLight);
+  /* Weak, warm, cloud-filtered direct sunlight */
+  vec3 directSun = uSunColor * (uSunI * directLightTerm * 1.10);
+  vec3 lit = base * (ambientTotal + directSun);
 
-  /* Subsurface transmission: realistic backlit translucency when viewing into the sun */
-  float trans = pow(clamp(dot(V, -L) * 0.52 + 0.48, 0.0, 1.0), 3.2);
+  /* Subsurface transmission: soft diffuse translucency through leaf tissue */
+  float trans = pow(clamp(dot(V, -L) * 0.52 + 0.48, 0.0, 1.0), 2.8);
   vec3 sssColor = mix(colBladeSun, colMidrib, midribMask * 0.45);
-  lit += sssColor * (uSunColor * (uSunI * trans * 0.22 * canopyHeight) + uSkyColor * trans * 0.08);
+  lit += sssColor * (uSunColor * (uSunI * trans * 0.24 * canopyHeight) + uSkyColor * trans * 0.08);
 
-  /* Longitudinal waxy cuticle specular sheen */
+  /* Soft diffused waxy cuticle sheen */
   vec3 H = normalize(L + V);
   float ndh = max(dot(N, H), 0.0);
   float ndv = max(dot(N, V), 0.0);
-  float specSharp = pow(ndh, 48.0) * uSpec * uSunI * directSun * 0.55;
-  float specSoft  = pow(ndh, 14.0) * uSpec * uSunI * directSun * 0.16;
-  float fres = pow(1.0 - ndv, 3.4);
+  float specSharp = pow(ndh, 36.0) * uSpec * uSunI * directLightTerm * 0.45;
+  float specSoft  = pow(ndh, 12.0) * uSpec * uSunI * directLightTerm * 0.14;
+  float fres = pow(1.0 - ndv, 3.2);
 
-  vec3 col = lit + (specSharp + specSoft) * vec3(0.80, 0.90, 0.78) + uSkyColor * fres * 0.16 * clusterOcclusion;
-  col += base * subsurfaceLight(N, V, fres) * 0.30;
+  vec3 col = lit + (specSharp + specSoft) * vec3(0.80, 0.90, 0.78) + uSkyColor * fres * 0.14 * clusterOcclusion;
+  col += base * subsurfaceLight(N, V, fres) * 0.25;
 
   col *= vTint;
   col *= mix(1.0, 0.85, uDepth);
