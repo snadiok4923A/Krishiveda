@@ -1,4 +1,4 @@
-import { ENV_UNIFORMS, SNOISE } from "./common";
+import { ENV_UNIFORMS, SNOISE, SUBSOIL } from "./common";
 
 // Only atmospheric haze is projected on the sky. The crop is world geometry.
 
@@ -13,6 +13,7 @@ void main() {
 export const SKY_FRAG = /* glsl */ `
 ${ENV_UNIFORMS}
 ${SNOISE}
+${SUBSOIL}
 uniform float uHaze;
 varying vec3 vDir;
 
@@ -37,6 +38,13 @@ float cloudDetail(vec3 p) {
 }
 
 void main() {
+  // Match the unlit soil at the top and bottom of the chamber.
+  float chamber = (1.0 - smoothstep(-0.025, 0.0, cameraPosition.y))
+                * (1.0 - smoothstep(0.89, 0.922, uProgress));
+  if (chamber >= 1.0) {
+    gl_FragColor = vec4(subsoil(vDir), 1.0);
+    return;
+  }
   float above = smoothstep(-0.22, 0.0, cameraPosition.y);
   vec3 haze = mix(vec3(0.020, 0.028, 0.021), vec3(0.006, 0.009, 0.008),
                   smoothstep(0.0, 0.62, vDir.y));
@@ -163,6 +171,7 @@ void main() {
   col += uSunColor * pow(s, 4.0) * 0.03 * uSunI * uHaze;
 
   if (above > 0.0) col = mix(col, haze, above);
+  if (chamber > 0.0) col = mix(col, subsoil(vDir), chamber);
   gl_FragColor = vec4(col, 1.0);
 }
 `;

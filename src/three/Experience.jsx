@@ -58,7 +58,7 @@ function Frame({ onReady }) {
 
 function Scene({ profile, onReady }) {
     /* the root system is shared: it is drawn, it feeds the nutrient paths, and it
-     is the source cloud for the roots → DNA morph */
+     supplies the actual root hairs that curl into the double helix */
     const roots = useMemo(
         () =>
             buildRootSystem({
@@ -101,7 +101,9 @@ function Post({ profile, degraded }) {
     useEffect(() => () => focus.dispose(), [focus]);
     useFrame(({ camera }) => {
         focus.uniforms.get("focusDistance").value = rigState.focus;
-        focus.uniforms.get("softness").value = THREE.MathUtils.smoothstep(camera.position.y, 0, 0.46);
+        focus.uniforms.get("softness").value = camera.position.y < 0
+            ? -0.95 * (1 - THREE.MathUtils.smoothstep(scroll.p, 0.674, 0.72))
+            : THREE.MathUtils.smoothstep(camera.position.y, 0, 0.46);
     });
     return (
         <EffectComposer multisampling={0} enableNormalPass={false}>

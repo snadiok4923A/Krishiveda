@@ -42,6 +42,8 @@ export default function AnchorProjector() {
       }
       let fade = fadeWindow(p, c.win[0], c.win[1], 0.02, 0.026)
 
+      // Keep the helix clear of floating labels on narrow screens.
+      if (c.group === 'dna') fade *= w > 1100 ? 0.62 : 0
       if (fade < 0.002) {
         e.fade = 0
         e.front = false
@@ -86,6 +88,10 @@ export default function AnchorProjector() {
       e.x = (v.x * 0.5 + 0.5) * w
       e.y = (-v.y * 0.5 + 0.5) * h
       e.depth = dist
+      // Offscreen molecular labels must not clamp onto the header or footer.
+      if (c.group === 'dna') {
+        fade *= smoothstep(0.08, 0.22, Math.min(e.y / h, 1 - e.y / h))
+      }
       e.fade = fade
       /* a little slack outside the viewport so leaders can still swing in */
       e.front =

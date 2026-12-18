@@ -52,29 +52,14 @@ export const CALLOUTS = [
   { id: 'disease', group: 'world', local: [-1.2, 1.72, 0.16], accent: 'amber', side: 'left', variant: 'node', label: 'Disease', meta: 'Blast · risk 12%', win: [0.358, 0.436], lead: [44, -18], link: 1.6 },
   { id: 'pests', group: 'world', local: [1.22, 0.98, -0.3], accent: 'amber', side: 'right', variant: 'node', label: 'Pests', meta: 'BPH · low', win: [0.364, 0.436], lead: [42, -20], link: 0.78 },
 
-  /* ---------- 6. nutrient uptake ---------- */
-  {
-    id: 'n-flow', group: 'world', local: [0.6, -0.5, 0.4], accent: 'lime', side: 'right',
-    label: 'Nitrogen', meta: 'Xylem flow', text: 'Growth + leaf development',
-    win: [0.598, 0.694], lead: [58, -30],
-  },
-  {
-    id: 'p-flow', group: 'world', local: [-0.66, -0.98, 0.22], accent: 'amber', side: 'left',
-    label: 'Phosphorus', meta: 'Root interface', text: 'Root + energy support',
-    win: [0.612, 0.694], lead: [60, -26],
-  },
-  {
-    id: 'k-flow', group: 'world', local: [0.5, -1.42, -0.28], accent: 'bio', side: 'right',
-    label: 'Potassium', meta: 'Stress buffer', text: 'Strength + stress tolerance',
-    win: [0.628, 0.694], lead: [56, 30],
-  },
+  // The root zone uses the nutrient key so labels never cover the fine hairs.
 
   /* ---------- 8. genome ---------- */
-  { id: 'genetics', group: 'dna', local: [0.36, 0.62, 0.06], accent: 'bone', side: 'right', variant: 'node', label: 'Genetics', meta: 'Oryza sativa', win: [0.806, 0.892], lead: [46, -26], hideBehind: true },
-  { id: 'cellular', group: 'dna', local: [-0.38, 0.18, 0.04], accent: 'bio', side: 'left', variant: 'node', label: 'Cellular signals', meta: 'Expression', win: [0.816, 0.892], lead: [48, -22], hideBehind: true },
-  { id: 'stress', group: 'dna', local: [0.37, -0.3, -0.05], accent: 'bio', side: 'right', variant: 'node', label: 'Stress response', meta: 'Drought · heat', win: [0.828, 0.892], lead: [46, 24], hideBehind: true },
-  { id: 'disease-res', group: 'dna', local: [-0.36, -0.72, 0.05], accent: 'amber', side: 'left', variant: 'node', label: 'Disease response', meta: 'Blast · blight', win: [0.84, 0.892], lead: [48, 26], hideBehind: true },
-  { id: 'yield', group: 'dna', local: [0.3, 0.98, 0.02], accent: 'lime', side: 'right', variant: 'node', label: 'Yield potential', meta: 'Panicle · fill', win: [0.85, 0.892], lead: [44, -28], hideBehind: true },
+  { id: 'genetics', group: 'dna', local: [0.36, 0.62, 0.06], accent: 'bone', side: 'left', variant: 'node', label: 'Genetics', meta: 'Oryza sativa', win: [0.806, 0.892], lead: [46, -26], hideBehind: true },
+  { id: 'cellular', group: 'dna', local: [-0.38, 0.18, 0.04], accent: 'bio', side: 'right', variant: 'node', label: 'Cellular signals', meta: 'Expression', win: [0.816, 0.892], lead: [48, -22], hideBehind: true },
+  { id: 'stress', group: 'dna', local: [0.37, -0.3, -0.05], accent: 'bio', side: 'left', variant: 'node', label: 'Stress response', meta: 'Drought · heat', win: [0.828, 0.892], lead: [46, 24], hideBehind: true },
+  { id: 'disease-res', group: 'dna', local: [-0.36, -0.72, 0.05], accent: 'amber', side: 'right', variant: 'node', label: 'Disease response', meta: 'Blast · blight', win: [0.84, 0.892], lead: [48, 26], hideBehind: true },
+  { id: 'yield', group: 'dna', local: [0.3, 0.98, 0.02], accent: 'lime', side: 'left', variant: 'node', label: 'Yield potential', meta: 'Panicle · fill', win: [0.85, 0.892], lead: [44, -28], hideBehind: true },
 
   /* ---------- 9. grain anatomy ---------- */
   {

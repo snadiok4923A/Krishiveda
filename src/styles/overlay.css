@@ -256,3 +256,51 @@
   .legend { top: auto; bottom: clamp(96px, 18vh, 180px); transform: none; }
   .legend__note { display: none; }
 }
+
+/* Keep the lit fibres visible between the captions and nutrient key. */
+.block:is([data-scene="roots"], [data-scene="dna"], [data-scene="signal"]) .block__title {
+  font-size: clamp(23px, 3.12vw, 54px);
+  color: rgba(233, 231, 221, 0.84);
+}
+.block[data-scene="roots"] { max-width: min(23vw, 340px); }
+.legend { filter: brightness(0.76); }
+@media (max-width: 1280px) {
+  .legend__note { display: none; }
+  .legend__row { gap: 5px; }
+}
+@media (max-width: 900px), (max-aspect-ratio: 6/5) {
+  .block:is([data-scene="roots"], [data-scene="dna"], [data-scene="signal"]) {
+    top: max(58px, 9vh);
+    left: var(--gut);
+    right: auto;
+    bottom: auto;
+    transform: none;
+    max-width: 78vw;
+    text-align: left;
+  }
+  .block[data-scene="roots"] .block__kicker,
+  .block[data-scene="roots"] .block__data { justify-content: flex-start; }
+  .block:is([data-scene="roots"], [data-scene="dna"]) .block__body {
+    line-height: 1.42;
+    margin: 9px 0 0;
+  }
+  .block:is([data-scene="roots"], [data-scene="dna"]) .block__data { margin-top: 10px; }
+  .legend {
+    top: auto;
+    bottom: 12vh;
+    transform: none;
+    grid-template-columns: repeat(3, 1fr);
+    column-gap: 8px;
+    row-gap: 5px;
+  }
+  .legend__row { grid-template-columns: auto 1fr; }
+  .legend__name { letter-spacing: 0.07em; }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .block:is([data-scene="roots"], [data-scene="dna"], [data-scene="signal"]) {
+    top: 33%;
+    max-width: 27vw;
+  }
+  .block[data-scene="roots"] { left: auto; right: 7vw; }
+  .legend { display: none; }
+}

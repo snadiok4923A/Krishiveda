@@ -7,7 +7,7 @@ import { makePointsMaterial, makeMicroMaterial } from './fx'
 import { cloud, instanced, randArray } from './objects'
 import { WORLD } from '../data/story'
 import { envState } from '../lib/env'
-import { makeRng, clamp } from '../lib/math'
+import { makeRng, clamp, smootherstep } from '../lib/math'
 import { scroll } from '../lib/scroll'
 
 /**
@@ -120,13 +120,13 @@ export default function SoilWorld({ profile }) {
     const p = scroll.p
     const dens = clamp(envState.particleDensity, 0, 1.2)
 
-    shell.current.visible = p > 0.38 && p < 0.92
+    shell.current.visible = p > 0.53 && p < 0.782
 
-    const soilVis = envState.soil
+    const soilVis = envState.soil * (1 - smootherstep(0.49, 0.553, p))
     motes.mat.uniforms.uOpacity.value = 0.42 * soilVis * (0.5 + 0.5 * dens)
     motes.object.visible = soilVis > 0.01
 
-    const life = clamp(soilVis * 0.9 + envState.bio * 0.8, 0, 1)
+    const life = envState.bio * smootherstep(0.887, 0.945, p) * 0.8
     micro.mat.uniforms.uOpacity.value = 0.4 * life
     micro.object.visible = life > 0.015
   })

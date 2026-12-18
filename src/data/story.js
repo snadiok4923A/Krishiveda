@@ -63,12 +63,12 @@ export const TEXT_BLOCKS = [
       { k: 'Depth', v: '0—40 CM' },
       { k: 'Uptake', v: 'Active' },
     ],
-    in: [0.562, 0.59],
-    out: [0.662, 0.688],
+    in: [0.583, 0.601],
+    out: [0.655, 0.681],
   },
   {
     id: 'signal',
-    layout: 'center',
+    layout: 'left',
     kicker: 'Biological signal',
     title: 'MATTER BECOMES\nINFORMATION.',
     in: [0.716, 0.742],
@@ -109,7 +109,7 @@ export const NUTRIENTS = [
   { sym: 'H₂O', name: 'Water', note: 'Transport + turgor', color: '#7fbfd6', speed: 0.24 },
 ]
 
-export const LEGEND_WINDOW = { in: [0.6, 0.626], out: [0.678, 0.7] }
+export const LEGEND_WINDOW = { in: [0.6, 0.626], out: [0.656, 0.68] }
 
 /** Vertical layout of the single continuous world the camera travels through. */
 export const WORLD = {

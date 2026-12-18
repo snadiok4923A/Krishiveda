@@ -1,6 +1,10 @@
 import { useMemo, useRef, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { makeStemMaterial, PALETTE, C } from './materials'
+import * as THREE from 'three'
+import { PALETTE, C, plantU } from './materials'
+import { ROOT_VERT, ROOT_FRAG } from './shaders/rootGlsl'
+import { envU } from '../lib/env'
+import { rigState } from './CameraRig'
 import { makeStrandMaterial, makeStreamMaterial } from './fx'
 import { cloud, lines, bakePaths } from './objects'
 import { NUTRIENTS } from '../data/story'
@@ -23,24 +27,20 @@ export default function RootSystem({ profile, roots }) {
 
   const mats = useMemo(
     () => ({
-      tube: makeStemMaterial({
-        colorA: PALETTE.rootA,
-        colorB: PALETTE.rootB,
-        sway: 0,
-        spec: 0.1,
-        flow: 0,
-        flowColor: PALETTE.amber,
-        /* negative, so the sap pulse climbs from the tips back toward the crown */
-        flowSpeed: -0.26,
-        fadeU: { value: 0 },
+      tube: new THREE.ShaderMaterial({
+        uniforms: { ...envU, uViewH: plantU.uViewH, uFade: { value: 0 }, uFlow: { value: 0 }, uFocus: { value: 1 } },
+        vertexShader: ROOT_VERT,
+        fragmentShader: ROOT_FRAG,
+        transparent: true,
       }),
       strand: makeStrandMaterial({
-        colorA: PALETTE.rootA,
-        colorB: PALETTE.rootB,
+        colorA: '#e2c995',
+        colorB: '#eadab0',
+        life: 0,
         flowColor: PALETTE.amber,
         opacity: 0,
         reveal: 0,
-        tipBias: 0.62,
+        tipBias: 0.08,
         flow: 0,
         flowSpeed: -0.34,
         sway: 0,
@@ -90,7 +90,7 @@ export default function RootSystem({ profile, roots }) {
       texture: baked.texture,
       cols: baked.cols,
       rows: baked.rows,
-      size: profile.isMobile ? 0.026 : 0.021,
+      size: profile.isMobile ? 0.007 : 0.006,
     })
     return {
       mat,
@@ -101,13 +101,14 @@ export default function RootSystem({ profile, roots }) {
 
   useEffect(
     () => () => {
+      roots.strands.dispose()
       mats.tube.dispose()
       mats.strand.dispose()
       streams.object.geometry.dispose()
       streams.mat.dispose()
       streams.texture.dispose()
     },
-    [mats, streams]
+    [mats, streams, roots]
   )
 
   useFrame(() => {
@@ -115,20 +116,21 @@ export default function RootSystem({ profile, roots }) {
 
     /* the roots grow in as the camera drops, then dissolve into the morph */
     const grown = smootherstep(0.4, 0.56, p)
-    const alive = grown * (1 - smootherstep(0.7, 0.79, p))
+    const alive = grown * (1 - smootherstep(0.678, 0.73, p))
 
+    mats.tube.uniforms.uFocus.value = rigState.focus
     mats.tube.uniforms.uFade.value = alive
     tubeRef.current.visible = alive > 0.005
 
-    const flow = fadeWindow(p, 0.55, 0.75, 0.05, 0.07)
+    const flow = fadeWindow(p, 0.58, 0.695, 0.035, 0.028)
     mats.tube.uniforms.uFlow.value = flow * 0.5
-    mats.strand.uniforms.uFlow.value = flow * 0.85
+    mats.strand.uniforms.uFlow.value = flow * 0.14
 
     mats.strand.uniforms.uReveal.value = lerp(-0.2, 1.24, grown)
-    mats.strand.uniforms.uOpacity.value = 0.6 * alive
+    mats.strand.uniforms.uOpacity.value = 0.235 * alive
     strands.visible = alive > 0.005
 
-    streams.mat.uniforms.uOpacity.value = 0.9 * flow
+    streams.mat.uniforms.uOpacity.value = 0.36 * flow
     streams.object.visible = flow > 0.008
   })
 

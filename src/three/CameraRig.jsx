@@ -49,6 +49,14 @@ export default function CameraRig({ mobile = false }) {
     const portrait = 1 - THREE.MathUtils.smoothstep(aspect, 0.5, 0.85)
     const opening = portrait * (1 - THREE.MathUtils.smoothstep(p, 0.02, 0.14))
     wantTgt.x *= 1 - 0.93 * opening
+    const portraitRoots = portrait * THREE.MathUtils.smoothstep(p, 0.55, 0.59)
+      * (1 - THREE.MathUtils.smoothstep(p, 0.66, 0.70))
+    const portraitDna = portrait * THREE.MathUtils.smoothstep(p, 0.735, 0.82)
+      * (1 - THREE.MathUtils.smoothstep(p, 0.88, 0.90))
+    wantTgt.x *= 1 - 0.92 * (portraitRoots + portraitDna)
+
+    // Leave the top of a phone screen free for the genome caption.
+    wantTgt.y += 0.30 * portraitDna
 
     if (mobile) {
       /* stand a little further back so the same story fits a narrow frame */
@@ -86,7 +94,12 @@ export default function CameraRig({ mobile = false }) {
       fov = (2 * Math.atan(Math.tan(fov * DEG * 0.5) * (REF_ASPECT / aspect))) / DEG
       // In portrait, fill the opening with the crop instead of a large strip
       // of bare soil. Ease back to the normal framing before the close-ups.
-      fov = Math.min(fov, 88 - 31 * opening)
+      // The macro shot still needs to read as a zoom on a narrow screen.
+      const below = THREE.MathUtils.smoothstep(p, 0.542, 0.60)
+      const closeup = THREE.MathUtils.smoothstep(p, 0.652, 0.711)
+      const leave = 1 - THREE.MathUtils.smoothstep(p, 0.88, 0.915)
+      const macro = portrait * below * leave
+      fov = Math.min(fov, 88 - 31 * opening - (11 + 17 * closeup) * macro)
     }
     camera.fov = damp(camera.fov, fov, 6, dt)
     camera.updateProjectionMatrix()

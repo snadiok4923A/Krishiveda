@@ -55,10 +55,10 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   float behind = -getViewZ(depth) - focusDistance;
   float blur = softness * smoothstep(0.72, 1.86, behind);
   outputColor = inputColor;
-  if (softness < 0.01) return;
+  if (abs(softness) < 0.01) return;
   if (blur < 0.01) {
-    // A subpixel filter keeps the finest grain stems legible in motion.
-    vec2 d = texelSize * (0.23 * softness);
+    // A subpixel filter keeps the finest roots and grain stems legible in motion.
+    vec2 d = texelSize * (0.23 * abs(softness));
     outputColor = (texture2D(inputBuffer, uv + d) + texture2D(inputBuffer, uv - d)
                 + texture2D(inputBuffer, uv + vec2(d.x, -d.y))
                 + texture2D(inputBuffer, uv + vec2(-d.x, d.y))) * 0.25;

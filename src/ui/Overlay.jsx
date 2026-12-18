@@ -87,6 +87,7 @@ export default function Overlay() {
       {TEXT_BLOCKS.map((b, i) => (
         <div
           key={b.id}
+          data-scene={b.id}
           className={`block block--${b.layout}`}
           ref={(el) => {
             outer.current[i] = el

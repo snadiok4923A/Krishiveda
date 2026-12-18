@@ -53,7 +53,7 @@ export default function Atmosphere({ profile }) {
     sky.current.position.copy(camera.position)
     skyMat.uniforms.uHaze.value = 0.15 + envState.atmo * 0.9
 
-    const air = envState.atmo * (1 - smootherstep(0.5, 0.64, p))
+    const air = envState.atmo * (1 - smootherstep(0.515, 0.55, p))
     const dens = Math.min(envState.particleDensity, 1)
     dustMat.uniforms.uOpacity.value = (0.2 + 0.48 * dens) * air
     dust.visible = air > 0.01

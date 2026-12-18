@@ -4,8 +4,7 @@ import { PALETTE, C, plantU } from './materials'
 import { POINTS_VERT, POINTS_FRAG } from './shaders/pointsGlsl'
 import { STRAND_VERT, STRAND_FRAG } from './shaders/strandGlsl'
 import { STREAM_VERT, STREAM_FRAG } from './shaders/streamGlsl'
-import { DNA_VERT, DNA_FRAG, NODE_VERT, NODE_FRAG } from './shaders/dnaGlsl'
-import { MORPH_VERT, MORPH_FRAG } from './shaders/morphGlsl'
+import { DNA_VERT, DNA_FRAG } from './shaders/dnaGlsl'
 import { MARK_VERT, MARK_FRAG, LINK_VERT, LINK_FRAG } from './shaders/hudGlsl'
 import { MICRO_VERT, MICRO_FRAG } from './shaders/microGlsl'
 
@@ -90,54 +89,16 @@ export function makeStreamMaterial({ texture, cols, rows, size = 0.02, speedScal
   })
 }
 
-export function makeMorphMaterial({ size = 0.014 } = {}) {
-  return fx(MORPH_VERT, MORPH_FRAG, {
-    uColorSoil: { value: C(PALETTE.amber) },
-    uColorBio: { value: C(PALETTE.bio) },
-    uColorHot: { value: C('#eaf2c9') },
-    uMorph: { value: 0 },
-    uSize: { value: size },
+export function makeDnaMaterial(height) {
+  return fx(DNA_VERT, DNA_FRAG, {
+    uHeight: { value: height },
     uViewH: plantU.uViewH,
+    uFocus: { value: 1 },
     uOpacity: { value: 0 },
-    uSpread: { value: 0.55 },
-    uDrift: { value: 0.02 },
-  })
-}
-
-export function makeDnaMaterial({ height = 1.7 } = {}) {
-  return new THREE.ShaderMaterial({
-    uniforms: {
-      ...envU,
-      uColorA: { value: C('#2f6f68') },
-      uColorB: { value: C(PALETTE.bio) },
-      uPulseColor: { value: C('#d8f5e6') },
-      uReveal: { value: 0 },
-      uGlow: { value: 1 },
-      uHeight: { value: height },
-      uBreathe: { value: 1 },
-    },
-    vertexShader: DNA_VERT,
-    fragmentShader: DNA_FRAG,
-    side: THREE.DoubleSide,
-  })
-}
-
-export function makeDnaNodeMaterial({ height = 1.7, colorA = PALETTE.bio, colorB = PALETTE.lime } = {}) {
-  return new THREE.ShaderMaterial({
-    uniforms: {
-      ...envU,
-      uColorA: { value: C(colorA) },
-      uColorB: { value: C(colorB) },
-      uReveal: { value: 0 },
-      uGlow: { value: 1 },
-      uPulse: { value: 0.6 },
-      uHeight: { value: height },
-      uBreathe: { value: 1 },
-    },
-    vertexShader: NODE_VERT,
-    fragmentShader: NODE_FRAG,
-    side: THREE.DoubleSide,
-  })
+    uGather: { value: 0 },
+    uTwist: { value: 0 },
+    uHeat: { value: 0 },
+  }, { side: THREE.DoubleSide, forceSinglePass: true })
 }
 
 export function makeMarkMaterial({ size = 0.055 } = {}) {

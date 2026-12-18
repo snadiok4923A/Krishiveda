@@ -28,10 +28,9 @@ const PROFILES = {
         fieldSpacing: 0.74,
         dust: 2400,
         soilMotes: 1700,
-        morph: 9000,
         dnaAmbient: 4600,
         rootStrands: 210,
-        rootTubes: 46,
+        rootTubes: 25,
         micro: 44,
         nutrient: 880,
         leafSegments: 26,
@@ -45,10 +44,9 @@ const PROFILES = {
         fieldSpacing: 0.74,
         dust: 1300,
         soilMotes: 900,
-        morph: 5000,
         dnaAmbient: 2400,
         rootStrands: 130,
-        rootTubes: 34,
+        rootTubes: 22,
         micro: 26,
         nutrient: 520,
         leafSegments: 20,
@@ -62,10 +60,9 @@ const PROFILES = {
         fieldSpacing: 0.85,
         dust: 620,
         soilMotes: 420,
-        morph: 2300,
         dnaAmbient: 1100,
         rootStrands: 70,
-        rootTubes: 24,
+        rootTubes: 18,
         micro: 14,
         nutrient: 260,
         leafSegments: 15,
@@ -93,7 +90,6 @@ export function detectQuality() {
     if (prefersReducedMotion()) {
         profile.reducedMotion = true;
         profile.dust = Math.round(profile.dust * 0.5);
-        profile.morph = Math.round(profile.morph * 0.6);
     }
     return profile;
 }

@@ -1,136 +1,165 @@
 import * as THREE from 'three'
-import { buildTaperedTube, mergeGeometries, curveFrom } from './tube'
-import { makeRng } from '../../lib/math'
+import { buildTaperedTube, mergeGeometries, curveFrom, addConstAttribute } from './tube'
+import { makeRng, TAU } from '../../lib/math'
+import { ROOT_FOCUS } from '../../data/camera'
 
-function rootCurve(rng, angle, depth, spread, steps = 5) {
-  const pts = [[Math.cos(angle) * 0.035, 0.04, Math.sin(angle) * 0.035]]
-  for (let i = 1; i <= steps; i++) {
+// Build a sinuous lateral in the parent's frame. Both ends are exact, so a
+// tiny branch remains attached even in the macro shot.
+function lateral(origin, delta, rng, steps, kink) {
+  const axis = delta.clone().normalize()
+  const side = new THREE.Vector3(-axis.y, axis.x, 0).normalize()
+  const back = new THREE.Vector3().crossVectors(axis, side)
+  const phase = TAU * rng()
+  const points = [origin.clone()]
+  for (let i = 1; i < steps; i++) {
     const t = i / steps
-    const r = spread * Math.pow(t, 0.72)
-    const wob = (rng() - 0.5) * 0.55 * t
-    pts.push([
-      Math.cos(angle + wob) * r + (rng() - 0.5) * 0.03,
-      -depth * Math.pow(t, 0.9),
-      Math.sin(angle + wob) * r + (rng() - 0.5) * 0.03,
-    ])
+    const a = Math.sin(Math.PI * t) * kink
+    const v = origin.clone().addScaledVector(delta, t)
+    v.addScaledVector(side, a * (Math.sin(phase + 7.8 * t) + 0.7 * (rng() - 0.5)))
+    v.addScaledVector(back, a * (Math.cos(phase + 8.1 * t) + 0.9 * (rng() - 0.5)))
+    points.push(v)
   }
-  return curveFrom(pts)
+  points.push(origin.clone().add(delta))
+  return new THREE.CatmullRomCurve3(points)
 }
 
-/**
- * A fibrous rice root system: thick primaries as tapered tubes, plus thousands
- * of hair-root line segments that read as the glowing filament bundle from the
- * reference frames. The same curves later feed the nutrient stream paths and
- * the root → DNA particle morph.
- */
-export function buildRootSystem({
-  tubes = 46,
-  strands = 210,
-  depth = 1.95,
-  radial = 5,
-  seed = 23,
-} = {}) {
-  const rng = makeRng(seed)
-  const primaries = []
-  const tubeGeoms = []
-
-  for (let i = 0; i < tubes; i++) {
-    const angle = (i / tubes) * Math.PI * 2 + rng() * 0.6
-    const d = depth * (0.35 + rng() * 0.65)
-    const spread = 0.16 + rng() * 0.52
-    const c = rootCurve(rng, angle, d, spread)
-    primaries.push(c)
-    tubeGeoms.push(
-      buildTaperedTube(c, {
-        samples: 14,
-        radial,
-        radius: (t) => (0.011 - 0.0085 * t) * (0.6 + rng() * 0.7) + 0.0012,
-      })
+function crownRoot(angle, spread, depth, rng, tip) {
+  const pts = []
+  const phase = rng() * TAU
+  for (let i = 0; i <= 20; i++) {
+    const t = i / 20
+    const r = 0.02 + spread * Math.pow(t, 0.82) * (1 - 0.21 * Math.exp(-t * 8))
+    const theta = angle + t * (0.19 * Math.sin(6 * t + phase) + 0.085 * (rng() - 0.5))
+    const bend = Math.sin(t * Math.PI) * Math.min(depth, 1)
+    const p = new THREE.Vector3(
+      Math.cos(theta) * r + bend * (0.036 * Math.sin(13*t + phase) + 0.049 * (rng()-0.5)),
+      -0.025 - (depth - 0.028) * t + bend * (0.033 * Math.cos(12*t + phase) + 0.038 * (rng()-0.5)),
+      0.71 * r * Math.sin(theta) + bend * 0.04 * Math.sin(9*t + phase)
     )
+    if (tip) p.lerp(tip, t ** 3)
+    pts.push(p)
+  }
+  // Soften changes of direction without moving the crown or the hair anchors.
+  const smooth = pts.map((p, i) => i === 0 || i === pts.length - 1 ? p :
+    p.clone().multiplyScalar(0.66).addScaledVector(pts[i-1], 0.17).addScaledVector(pts[i+1], 0.17))
+  return new THREE.CatmullRomCurve3(smooth)
+}
+
+export function buildRootSystem({ tubes = 25, strands = 210, radial = 5, seed = 23 } = {}) {
+  const rng = makeRng(seed)
+  const primaries = [], branches = [], parts = [], hairs = []
+  const positions = [], times = [], shades = []
+  const focus = new THREE.Vector3(...ROOT_FOCUS)
+  function addRoot(curve, radius, samples, sides, order) {
+    const phase = TAU * rng()
+    const taper = t => radius * (0.105 + 0.895 * (1 - t) ** 1.05)
+      * (1 + 0.06 * Math.sin(24 * t + phase) + 0.032 * Math.cos(63 * t))
+    const g = buildTaperedTube(curve, { samples, radial: sides, radius: taper })
+    g.setAttribute('aWidth', new THREE.BufferAttribute(g.attributes.aT.array.map(taper), 1))
+    addConstAttribute(g, 'aOrder', order)
+    addConstAttribute(g, 'aTone', 0.64 + 0.36 * rng())
+    parts.push(g)
   }
 
-  const tubeGeom = mergeGeometries(tubeGeoms)
-  tubeGeoms.forEach((g) => g.dispose())
+  // The three forward roots carry the filaments the camera will follow.
+  for (let i = -1; i <= 1; i++) {
+    const tip = focus.clone().add(new THREE.Vector3(i * 0.076, 0.16 + i * 0.025, Math.abs(i) * 0.03))
+    const root = crownRoot(-Math.PI / 2 + i * 0.41, 0.57, 1.02, rng, tip)
+    primaries.push(root)
+    addRoot(root, 0.010, 52, radial + 1, 0)
+  }
 
-  /* ---- hair roots as line segments ---- */
-  const samples = 22
-  const segCount = strands * (samples - 1)
-  const positions = new Float32Array(segCount * 2 * 3)
-  const aT = new Float32Array(segCount * 2)
-  const aRand = new Float32Array(segCount * 2)
-  const P = new THREE.Vector3()
-  let w = 0
-  let wt = 0
+  // Shallow horizontally spreading roots and longer descending ones together
+  // make the fan. Keep the centre open enough to see the attached laterals.
+  for (let i = 0; i < tubes; i++) {
+    const angle = i * 2.399963 + 0.28 * rng()
+    const shallow = i % 4 === 0
+    const reach = shallow ? 0.64 + 0.32 * rng() : 0.12 + 0.63 * rng()
+    const depth = shallow ? 0.42 + 0.52 * rng() : 0.92 + 0.87 * rng() - reach * 0.19
+    const root = crownRoot(angle, reach, depth, rng)
+    primaries.push(root)
+    addRoot(root, 0.006 + 0.0053 * rng(), 64, radial + 1, 0)
+  }
 
-  for (let s = 0; s < strands; s++) {
-    const parent = primaries[Math.floor(rng() * primaries.length)]
-    const startT = rng() * 0.45
-    const angle = rng() * Math.PI * 2
-    const drift = 0.1 + rng() * 0.5
-    const dDepth = 0.25 + rng() * 1.35
-    const r = rng()
-    let prev = null
-    for (let i = 0; i < samples; i++) {
-      const t = i / (samples - 1)
-      parent.getPointAt(Math.min(startT + t * (1 - startT), 1), P)
-      const k = Math.pow(t, 1.35)
-      const x = P.x + Math.cos(angle + t * 2.6) * drift * k
-      const y = P.y - dDepth * k * 0.55
-      const z = P.z + Math.sin(angle + t * 2.6) * drift * k
-      if (prev) {
-        positions[w++] = prev[0]; positions[w++] = prev[1]; positions[w++] = prev[2]
-        positions[w++] = x; positions[w++] = y; positions[w++] = z
-        aT[wt] = (i - 1) / (samples - 1); aRand[wt++] = r
-        aT[wt] = t; aRand[wt++] = r
+  // Large and fine laterals follow independent directions. Their lengths fall
+  // off towards a parent tip, breaking up the silhouette at several scales.
+  for (let i = 0; i < strands; i++) {
+    const parent = primaries[i % primaries.length]
+    const t = 0.09 + 0.84 * rng()
+    const angle = rng() * TAU
+    const len = (0.13 + 0.28 * rng()) * (1.18 - 0.47 * t)
+    const delta = new THREE.Vector3(Math.cos(angle), -0.12 - rng() * 1.1, Math.sin(angle))
+      .addScaledVector(parent.getTangentAt(t), 0.54).normalize().multiplyScalar(len)
+    const branch = lateral(parent.getPointAt(t), delta, rng, 10, 0.073 * len)
+    branches.push(branch)
+    addRoot(branch, 0.0017 + 0.0022 * rng(), 19, 4, 1)
+  }
+
+  // Tertiary fibres have submillimetre tips. Batch them as one set of lines.
+  for (const parent of branches) {
+    for (let i = 0; i < 3; i++) {
+      const t = 0.12 + 0.76 * rng()
+      const angle = TAU * rng()
+      const dir = new THREE.Vector3(Math.cos(angle), -rng(), Math.sin(angle))
+        .addScaledVector(parent.getTangentAt(t), 0.69).normalize().multiplyScalar(0.035 + rng() * 0.105)
+      const hair = lateral(parent.getPointAt(t), dir, rng, 6, 0.005)
+      const shade = rng()
+      let prior = hair.getPoint(0)
+      for (let j = 1; j <= 9; j++) {
+        const next = hair.getPoint(j / 9)
+        positions.push(prior.x, prior.y, prior.z, next.x, next.y, next.z)
+        times.push((j - 1) / 9, j / 9)
+        shades.push(shade, shade)
+        prior = next
       }
-      prev = [x, y, z]
     }
   }
 
+  // Each of these actual root hairs is a future strand of one DNA backbone.
+  // Alternate sides, keeping each pair distributed across the three parents.
+  const count = radial === 4 ? 16 : 22
+  for (let i = 0; i < count; i++) {
+    const parent = primaries[i % 3]
+    const t = 0.835 + 0.165 * rng()
+    const start = parent.getPointAt(t)
+    const tip = focus.clone().add(new THREE.Vector3(
+      (i % 2 ? -1 : 1) * (0.03 + 0.16 * rng()),
+      -0.18 - 0.11 * rng(), (rng() - 0.52) * 0.19
+    ))
+    hairs.push(lateral(start, tip.sub(start), rng, 14, 0.015 + 0.017 * rng()))
+  }
+
+  // Short overlapping sheaths tie the main roots into the buried stem bases.
+  // Keep their top ends just inside the soil surface.
+  for (let i = 0; i < 9; i++) {
+    const theta = i * TAU / 9
+    const x = Math.cos(theta), z = Math.sin(theta)
+    const collar = curveFrom([
+      [0.029*x, 0.002, 0.029*z],
+      [0.021*x, -0.016, 0.021*z],
+      [0.015*x, -0.03, 0.015*z],
+      [0.038*x, -0.058 - 0.017*rng(), 0.034*z],
+    ])
+    addRoot(collar, 0.022, 9, radial+1, 2)
+  }
+  const tubeGeom = mergeGeometries(parts)
+  parts.forEach(g => g.dispose())
   const strandGeom = new THREE.BufferGeometry()
-  strandGeom.setAttribute('position', new THREE.BufferAttribute(positions, 3))
-  strandGeom.setAttribute('aT', new THREE.BufferAttribute(aT, 1))
-  strandGeom.setAttribute('aRand', new THREE.BufferAttribute(aRand, 1))
+  strandGeom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  strandGeom.setAttribute('aT', new THREE.Float32BufferAttribute(times, 1))
+  strandGeom.setAttribute('aRand', new THREE.Float32BufferAttribute(shades, 1))
 
-  /**
-   * Uptake paths: soil → root → crown → culm → leaf.
-   * One per nutrient, each starting from a different quadrant of the root ball.
-   */
-  const makePath = (i, total) => {
-    const base = primaries[Math.floor((i / total) * primaries.length)]
-    const pts = []
-    for (let k = 6; k >= 0; k--) {
-      base.getPointAt(k / 6, P)
-      pts.push([P.x, P.y, P.z])
-    }
-    const a = (i / total) * Math.PI * 2
-    pts.push([0.01, 0.2, 0])
-    pts.push([0.02, 0.7, 0.005])
-    pts.push([0.04, 1.2, 0.0])
-    pts.push([0.055, 1.62, -0.01])
-    pts.push([0.06 + Math.cos(a) * 0.18, 1.9 + Math.sin(a) * 0.1, Math.sin(a) * 0.18])
-    pts.push([0.06 + Math.cos(a) * 0.42, 2.02 + Math.sin(a) * 0.14, Math.sin(a) * 0.42])
-    return curveFrom(pts, 0.4)
+  function path(i, n) {
+    const parent = primaries[Math.floor(i / n * primaries.length)]
+    const points = parent.getSpacedPoints(48).reverse().map(p => p.toArray())
+    const a = i / n * TAU
+    points.push([0.01, 0.2, 0], [0.02, 0.7, 0.005], [0.04, 1.2, 0], [0.055, 1.62, -0.01],
+      [0.06 + Math.cos(a) * 0.18, 1.9, Math.sin(a) * 0.18],
+      [0.06 + Math.cos(a) * 0.42, 2.02, Math.sin(a) * 0.42])
+    return curveFrom(points, 0.4)
   }
-
   return {
-    tubes: tubeGeom,
-    strands: strandGeom,
-    primaries,
-    paths: (n) => Array.from({ length: n }, (_, i) => makePath(i, n)),
-    /** Sample n points across the whole root system (morph source cloud). */
-    samplePoints(n) {
-      const out = new Float32Array(n * 3)
-      const r2 = makeRng(seed + 1)
-      const v = new THREE.Vector3()
-      for (let i = 0; i < n; i++) {
-        const c = primaries[Math.floor(r2() * primaries.length)]
-        c.getPointAt(r2(), v)
-        out[i * 3 + 0] = v.x + (r2() - 0.5) * 0.09
-        out[i * 3 + 1] = v.y + (r2() - 0.5) * 0.09
-        out[i * 3 + 2] = v.z + (r2() - 0.5) * 0.09
-      }
-      return out
-    },
+    tubes: tubeGeom, strands: strandGeom, primaries, hairs, focus,
+    paths: n => Array.from({ length: n }, (_, i) => path(i, n)),
   }
 }

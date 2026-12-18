@@ -5,6 +5,7 @@ import {
     SNOISE,
     HASH,
     SUB_LIGHT,
+    SUBSOIL,
 } from "./common";
 
 /* The flooded field surface, and the soil volume we drop into behind it. */
@@ -47,6 +48,7 @@ ${ENV_UNIFORMS}
 ${FOG_FRAG}
 ${HASH}
 ${SNOISE}
+${SUBSOIL}
 ${SUB_LIGHT}
 uniform vec3 uColorMud;
 uniform vec3 uColorWet;
@@ -106,7 +108,11 @@ float waterPools(vec3 p) {
 void main() {
   vec3 N = normalize(vNrm);
   bool under = !gl_FrontFacing;
-  if (under) N = -N;
+  // Once the lens crosses the surface there is no lit ceiling over the crown.
+  if (under) {
+    gl_FragColor = vec4(subsoil(vWorld - cameraPosition), 1.0);
+    return;
+  }
   vec3 V = normalize(cameraPosition - vWorld);
   vec3 L = normalize(uSunDir);
 
@@ -121,7 +127,7 @@ void main() {
   float wetTransition = smoothstep(0.35, 0.64, waterRaw);
 
   /* Multi-scale procedural soil normal perturbation for genuine 3D texture */
-  if (!under && detailFactor > 0.01) {
+  if (detailFactor > 0.01) {
     float eps = 0.016 * (1.0 + dist * 0.22);
     float hC = soilHeight(vLocal);
     float hX = soilHeight(vLocal + vec3(eps, 0.0, 0.0));
@@ -207,7 +213,7 @@ void main() {
   vec3 directSun = uSunColor * (uSunI * diffuseSun * heroShadow * 1.10);
   vec3 col = base * (ambientLight + directSun);
 
-  if (!under) {
+  {
     /* Halfway vector for specular highlights */
     vec3 H = normalize(L + V);
     float ndh = max(dot(N, H), 0.0);
@@ -232,10 +238,6 @@ void main() {
     /* 3. Micro-facet mineral glints on dry quartz sand particles */
     float sandGlint = pow(ndh, 50.0) * sandSpecks * uSunI * 0.45 * heroShadow;
     col += mineralQuartz * sandGlint;
-  } else {
-    /* Seen from below: lit ceiling of the subterranean world */
-    col = base * 0.65 * (0.35 + 1.5 * uSoilLight);
-    col += vec3(0.85, 0.55, 0.28) * uSoilLight * 0.4;
   }
 
   /* Subsurface soil light bounce */
@@ -249,7 +251,7 @@ void main() {
   /* Distance fog with soft atmospheric blending */
   col = applyFog(col);
 
-  if (!under) {
+  {
     // Soft contact shade and a low, cool sheen between planted hills.
     float rim = smoothstep(0.2, 2.4, length(vLocal.xz));
     float gloss = smoothstep(0.34, 0.69, waterRaw) * pow(1.0 - clamp(dot(V, N), 0.0, 1.0), 2.0);
@@ -282,6 +284,7 @@ ${ENV_UNIFORMS}
 ${FOG_FRAG}
 ${HASH}
 ${SNOISE}
+${SUBSOIL}
 uniform vec3 uColorA;
 uniform vec3 uColorB;
 uniform float uFloor;
@@ -289,46 +292,13 @@ varying vec3 vWorld;
 varying vec3 vNrm;
 
 void main() {
-  /* Rich geological strata and sedimentary soil layers */
-  float warp = fbm(vec3(vWorld.x * 0.5, vWorld.y * 0.9, vWorld.z * 0.5));
-  float subWarp = snoise(vec3(vWorld.x * 2.2, vWorld.y * 4.1, vWorld.z * 2.2));
-  float bands = 0.5 + 0.5 * sin(vWorld.y * 3.8 + warp * 2.4 + subWarp * 0.4);
-
-  /* Rich subterranean soil colors */
-  vec3 strataDark = mix(uColorA, vec3(0.12, 0.08, 0.05), 0.4);
-  vec3 strataMid  = mix(uColorB, vec3(0.24, 0.16, 0.09), 0.35);
-  vec3 strataWarm = vec3(0.34, 0.22, 0.12);
-
-  vec3 col = mix(strataDark, strataMid, clamp(bands * 0.75 + warp * 0.25, 0.0, 1.0));
-  col = mix(col, strataWarm, smoothstep(0.68, 0.95, subWarp) * 0.35);
-
-  /* Dense mineral grit, pebbles & porous soil particles */
-  float grit1 = snoise(vWorld * 14.0) * 0.5 + 0.5;
-  float grit2 = snoise(vWorld * 38.0) * 0.5 + 0.5;
-  float microGrit = snoise(vWorld * 85.0) * 0.5 + 0.5;
-
-  col *= 0.82 + 0.36 * (grit1 * 0.6 + grit2 * 0.4);
-  col *= 0.90 + 0.20 * microGrit;
-
-  /* Sparkling mineral inclusions / quartz crystals in soil */
-  float crystal = smoothstep(0.82, 0.98, microGrit);
-  col += vec3(0.55, 0.44, 0.30) * crystal * 0.35;
-
-  /* Organic root debris & iron oxide streaks */
-  float ironStreak = smoothstep(0.72, 0.92, snoise(vec3(vWorld.x * 1.2, vWorld.y * 12.0, vWorld.z * 1.2)));
-  col = mix(col, vec3(0.40, 0.20, 0.10), ironStreak * 0.3);
-
-  /* Light bleeding down from the surface into subterranean earth */
-  float fall = exp(vWorld.y * 0.55);
-  col *= 0.26 + 1.80 * uSoilLight * fall;
-
-  /* Fade out cleanly at surface line and floor without pitch-black banding */
-  float top = smoothstep(0.05, -0.32, vWorld.y);
-  float bottom = 1.0 - smoothstep(uFloor + 0.45, uFloor, vWorld.y);
-  vec3 soilFog = uFogColor * 1.1 + vec3(0.03, 0.025, 0.018);
-  col = mix(soilFog, col, clamp(top * bottom, 0.0, 1.0));
-  col = applyFog(col);
-
+  // Almost-black loam, with just enough variation to give the hairs depth.
+  float envelope = smoothstep(uFloor, uFloor + 0.8, vWorld.y)
+                 * (1.0 - smoothstep(-0.9, -0.04, vWorld.y));
+  float grain = snoise(vWorld * 13.0) * 0.5 + 0.5;
+  float soil = smoothstep(-0.35, 0.7, snoise(vWorld * 2.0) + 0.17 * grain);
+  vec3 col = subsoil(vWorld - cameraPosition)
+           + vec3(0.0011, 0.00094, 0.00070) * soil * envelope;
   gl_FragColor = vec4(col, 1.0);
 }
 `;

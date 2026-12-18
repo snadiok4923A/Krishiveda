@@ -131,3 +131,13 @@ vec3 subsurfaceLight(vec3 N, vec3 V, float fres) {
        + bio * uBioLight * (0.12 + 0.5 * fres);
 }
 `
+
+// Use one background across the buried field, soil walls and sky, so there
+// is no visible horizon when the camera follows the fibres below the loam.
+export const SUBSOIL = /* glsl */ `
+vec3 subsoil(vec3 ray) {
+  float amber = smoothstep(0.73,0.82,uProgress) * (1.0 - smoothstep(0.878,0.91,uProgress));
+  float haze = 0.55 + 0.28 * snoise(normalize(ray) * 2.8);
+  return vec3(0.00064,0.00072,0.00065) + vec3(0.010,0.004,0.002) * amber * haze;
+}
+`
