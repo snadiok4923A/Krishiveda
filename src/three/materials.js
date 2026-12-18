@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { envU } from "../lib/env";
 import { LEAF_VERT, LEAF_FRAG } from "./shaders/leafGlsl";
+import { BLADE_VERT, BLADE_FRAG } from "./shaders/riceBladeGlsl";
 import { STEM_VERT, STEM_FRAG } from "./shaders/stemGlsl";
 import { SPIKELET_VERT, SPIKELET_FRAG } from "./shaders/spikeletGlsl";
 import {
@@ -23,12 +24,12 @@ export const PALETTE = {
     leafLight: "#2e5620",
     leafEdge: "#527c34",
     leafSss: "#4a742c",
-    culmA: "#142813",
-    culmB: "#385424",
-    panicleA: "#283c1b",
-    panicleB: "#4e622b",
-    spikeGreen: "#3e5e24",
-    spikeGold: "#a88636",
+    culmA: "#729432",
+    culmB: "#b6ce51",
+    panicleA: "#a9c759",
+    panicleB: "#ecd976",
+    spikeGreen: "#b2d862",
+    spikeGold: "#ffd77c",
     spikeTip: "#745622",
     mud: "#18100a",
     wet: "#22160d",
@@ -66,6 +67,15 @@ const mat = (vertexShader, fragmentShader, uniforms, opts = {}) =>
         fragmentShader,
         ...opts,
     });
+
+export function makeRiceBladeMaterial() {
+    return mat(
+        BLADE_VERT,
+        BLADE_FRAG,
+        { uWind: plantU.uWind, uFade: plantU.uFade, uMature: plantU.uMature },
+        { side: THREE.DoubleSide },
+    );
+}
 
 export function makeLeafMaterial({ spec = 0.2, dry = 0 } = {}) {
     return mat(

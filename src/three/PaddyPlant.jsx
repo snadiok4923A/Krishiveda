@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { buildPaddyPlant } from './geometry/plant'
 import { buildGrainGeometry } from './geometry/panicle'
-import { makeLeafMaterial, makeStemMaterial, makeSpikeletMaterial, PALETTE } from './materials'
+import { makeRiceBladeMaterial, makeStemMaterial, makeSpikeletMaterial, PALETTE } from './materials'
 import { instanced, randArray } from './objects'
 import { PLANT_ROT, PLANT_Y, PLANT_SCALE, PLANT_FADE } from '../data/camera'
 import { sampleTrack, fadeWindow, makeRng } from '../lib/math'
@@ -32,9 +32,9 @@ export default function PaddyPlant({ profile, children }) {
 
   const mats = useMemo(
     () => ({
-      leaf: makeLeafMaterial({ spec: 0.34 }),
+      leaf: makeRiceBladeMaterial(),
       culm: makeStemMaterial({
-        nodes: 7,
+        nodes: 5,
         flow: 0,
         flowColor: PALETTE.lime,
         flowSpeed: 0.17,
@@ -56,6 +56,7 @@ export default function PaddyPlant({ profile, children }) {
     })
     return instanced(geo, mats.spikelet, built.grains.instanceMatrix, built.grains.count, {
       aInstRand: built.grains.rand,
+      aInstExposure: built.grains.exposure,
     })
   }, [built, mats, profile])
 
@@ -84,6 +85,8 @@ export default function PaddyPlant({ profile, children }) {
     const s = sampleTrack(PLANT_SCALE, p)
     g.scale.setScalar(s)
 
+    // Extend the upper plant into the maturity close-up, keeping roots fixed.
+    aerial.current.scale.y = 1 + 0.082 * plantU.uMature.value
     const fade = sampleTrack(PLANT_FADE, p)
     plantU.uFade.value = fade
     aerial.current.visible = fade > 0.008
