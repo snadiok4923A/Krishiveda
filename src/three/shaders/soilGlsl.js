@@ -1,3 +1,4 @@
+import { FIELD_FRAG } from "./fieldGlsl";
 import {
     ENV_UNIFORMS,
     FOG_VERT,
@@ -42,6 +43,7 @@ ${FOG_FRAG}
 ${HASH}
 ${SNOISE}
 ${SUB_LIGHT}
+${FIELD_FRAG}
 uniform vec3 uColorMud;
 uniform vec3 uColorWet;
 uniform vec3 uColorAlgae;
@@ -97,6 +99,23 @@ float waterPools(vec3 p) {
 
 void main() {
   vec3 N = normalize(vNrm);
+  // Still write depth to hide roots until the camera crosses the surface.
+  // Keep the distant ground identical to the sky, even at a grazing angle.
+  float radius = length(vWorld.xz);
+  float descent = 1.0 - smoothstep(0.32, 0.78, cameraPosition.y);
+  // Reveal the surface from the bottom of the frame towards the horizon.
+  float front = 3.3 * descent;
+  float nearSoil = 1.0 - smoothstep(front - 1.25, front, vFogDepth);
+  float soil = mix(1.0, nearSoil, smoothstep(-0.055, 0.07, cameraPosition.y));
+  vec3 field = vec3(0.0);
+  if (soil < 1.0) {
+    float contact = mix(0.25, 1.0, smoothstep(0.05, 0.36, radius));
+    field = fieldColor() * contact;
+    if (soil == 0.0) {
+      gl_FragColor = vec4(field, 1.0);
+      return;
+    }
+  }
   bool under = !gl_FrontFacing;
   if (under) N = -N;
   vec3 V = normalize(cameraPosition - vWorld);
@@ -241,7 +260,7 @@ void main() {
   /* Distance fog with soft atmospheric blending */
   col = applyFog(col);
 
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(mix(field, col, soil), 1.0);
 }
 `;
 

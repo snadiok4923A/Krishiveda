@@ -1,86 +1,55 @@
-import { useMemo, useEffect, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
-import { buildFieldBlades, buildGroundPlane } from "./geometry/field";
-import { makeLeafMaterial, makeGroundMaterial } from "./materials";
-import { instanced } from "./objects";
-import { PLANT_FADE } from "../data/camera";
-import { sampleTrack } from "../lib/math";
-import { scroll } from "../lib/scroll";
+import { useMemo, useEffect, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import * as THREE from 'three'
+import fieldUrl from '../assets/paddy-field.webp'
+import { buildGroundPlane } from './geometry/field'
+import { fieldU, makeGroundMaterial } from './materials'
+import { smoothstep } from '../lib/math'
+import { scroll } from '../lib/scroll'
 
 /**
- * The surrounding paddy field: instanced multi-blade botanical hill clumps
- * creating a realistic, dense, natural agricultural landscape around the hero plant.
+ * Sky and ground use the same screen-space crop of the field. Only the near
+ * soil becomes three-dimensional as we descend past the base of the plant.
  */
 export default function FieldBackdrop({ profile }) {
-    const groundRef = useRef();
+  const groundRef = useRef()
+  const ground = useMemo(
+    () => buildGroundPlane({ radius: 32, divisions: profile.tier === 'low' ? 56 : 80 }),
+    [profile]
+  )
+  const material = useMemo(() => makeGroundMaterial(), [])
 
-    const field = useMemo(
-        () =>
-            buildFieldBlades({
-                count: profile.fieldBlades,
-                near: profile.nearBlades,
-                outer: profile.isMobile ? 14 : 20,
-                segments:
-                    profile.tier === "low"
-                        ? 8
-                        : profile.tier === "mid"
-                          ? 12
-                          : 16,
-            }),
-        [profile],
-    );
+  useEffect(() => {
+    const texture = new THREE.TextureLoader().load(fieldUrl)
+    texture.colorSpace = THREE.SRGBColorSpace
+    fieldU.uField.value = texture
+    return () => {
+      fieldU.uField.value = null
+      fieldU.uFieldUv.value.set(0, 0, 0, 0)
+      texture.dispose()
+    }
+  }, [])
 
-    const ground = useMemo(
-        () =>
-            buildGroundPlane({
-                radius: 32,
-                divisions: profile.tier === "low" ? 56 : 80,
-            }),
-        [profile],
-    );
+  useEffect(() => () => {
+    ground.dispose()
+    material.dispose()
+  }, [ground, material])
 
-    const mats = useMemo(
-        () => ({
-            blade: makeLeafMaterial({ spec: 0.18, dry: 0.15 }),
-            ground: makeGroundMaterial(),
-        }),
-        [],
-    );
+  useFrame(({ gl }) => {
+    groundRef.current.visible = scroll.p < 0.88
+    const image = fieldU.uField.value?.image
+    if (!image) return
 
-    const blades = useMemo(
-        () =>
-            instanced(field.geometry, mats.blade, field.matrix, field.count, {
-                aInstPhase: field.phase,
-                aInstTint: field.tint,
-            }),
-        [field, mats],
-    );
+    // Equivalent to background-size: cover, in drawing-buffer pixels.
+    const { width, height } = gl.domElement
+    const scale = Math.max(width / image.width, height / image.height)
+    if (!scale) return
+    const x = 1 / (image.width * scale)
+    const y = 1 / (image.height * scale)
+    // The left cluster keeps two drooping panicles in the portrait crop.
+    const anchor = 0.115 + 0.385 * smoothstep(0.5, 1.1, width / height)
+    fieldU.uFieldUv.value.set(x, y, (1 - width * x) * anchor, (1 - height * y) / 2)
+  })
 
-    useEffect(
-        () => () => {
-            field.geometry.dispose();
-            ground.dispose();
-            mats.blade.dispose();
-            mats.ground.dispose();
-        },
-        [field, ground, mats],
-    );
-
-    useFrame(() => {
-        const p = scroll.p;
-        blades.visible = sampleTrack(PLANT_FADE, p) > 0.01;
-        groundRef.current.visible = p < 0.88;
-    });
-
-    return (
-        <group>
-            <primitive object={blades} />
-            <mesh
-                ref={groundRef}
-                geometry={ground}
-                material={mats.ground}
-                position={[0, 0, 0]}
-            />
-        </group>
-    );
+  return <mesh ref={groundRef} geometry={ground} material={material} />
 }

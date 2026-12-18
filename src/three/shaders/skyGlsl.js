@@ -1,10 +1,8 @@
+import { FIELD_FRAG } from "./fieldGlsl";
 import { ENV_UNIFORMS, SNOISE } from "./common";
 
-/*
- * Backdrop sphere. It rides with the camera, so it is really a direction-only
- * gradient: detailed cloudy atmospheric sky above the paddy field early on, dissolving into the
- * near black of the deep-biology chapters.
- */
+// The sphere shows the screen-aligned field above ground, then returns to
+// the original direction-dependent haze for the subterranean chapters.
 
 export const SKY_VERT = /* glsl */ `
 varying vec3 vDir;
@@ -17,6 +15,7 @@ void main() {
 export const SKY_FRAG = /* glsl */ `
 ${ENV_UNIFORMS}
 ${SNOISE}
+${FIELD_FRAG}
 uniform float uHaze;
 varying vec3 vDir;
 
@@ -41,6 +40,13 @@ float cloudDetail(vec3 p) {
 }
 
 void main() {
+  // Damping lets the camera lag behind a fast scroll. Keep the field in
+  // view until the lens actually crosses the ground, in either direction.
+  float above = smoothstep(-0.22, 0.0, cameraPosition.y);
+  if (above == 1.0) {
+    gl_FragColor = vec4(fieldColor(), 1.0);
+    return;
+  }
   float up = clamp(vDir.y * 0.5 + 0.5, 0.0, 1.0);
   vec3 sunDir = normalize(uSunDir);
 
@@ -158,6 +164,7 @@ void main() {
   col += uSunColor * pow(s, 12.0) * 0.08 * uSunI;
   col += uSunColor * pow(s, 4.0) * 0.03 * uSunI * uHaze;
 
+  if (above > 0.0) col = mix(col, fieldColor(), above);
   gl_FragColor = vec4(col, 1.0);
 }
 `;

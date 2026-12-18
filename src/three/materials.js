@@ -60,6 +60,12 @@ export const plantU = {
     uViewH: { value: 1080 },
 };
 
+// Shared by the sky and flooded ground, including during the descent.
+export const fieldU = {
+    uField: { value: null },
+    uFieldUv: { value: new THREE.Vector4(0, 0, 0, 0) },
+};
+
 const mat = (vertexShader, fragmentShader, uniforms, opts = {}) =>
     new THREE.ShaderMaterial({
         uniforms: { ...envU, ...uniforms },
@@ -136,6 +142,7 @@ export function makeGroundMaterial() {
         GROUND_VERT,
         GROUND_FRAG,
         {
+            ...fieldU,
             uColorMud: { value: C(PALETTE.mud) },
             uColorWet: { value: C(PALETTE.wet) },
             uColorAlgae: { value: C(PALETTE.algae) },
@@ -195,7 +202,7 @@ export function makeSkyMaterial() {
     return mat(
         SKY_VERT,
         SKY_FRAG,
-        { uHaze: { value: 1 } },
+        { ...fieldU, uHaze: { value: 1 } },
         { side: THREE.BackSide, depthWrite: false },
     );
 }
