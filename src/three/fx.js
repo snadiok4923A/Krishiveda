@@ -77,15 +77,18 @@ export function makeStrandMaterial({
   })
 }
 
-export function makeStreamMaterial({ texture, cols, rows, size = 0.02, speedScale = 1 }) {
+export function makeStreamMaterial({ texture, cols, rows, speedScale = 1 }) {
   return fx(STREAM_VERT, STREAM_FRAG, {
     uPaths: { value: texture },
     uCols: { value: cols },
     uRows: { value: rows },
-    uSize: { value: size },
     uViewH: plantU.uViewH,
     uOpacity: { value: 0 },
     uSpeedScale: { value: speedScale },
+  }, {
+    // This is a cutaway: a vessel's own surface must not hide its pulse.
+    depthTest: false,
+    blending: THREE.NormalBlending,
   })
 }
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
-import { TEXT_BLOCKS, NUTRIENTS, LEGEND_WINDOW } from '../data/story'
+import { NUTRIENTS, TEXT_BLOCKS } from '../data/story'
 import { scroll } from '../lib/scroll'
 
 /**
@@ -25,8 +25,6 @@ const lines = (text) =>
 export default function Overlay() {
   const outer = useRef([])
   const inner = useRef([])
-  const legend = useRef()
-  const rows = useRef([])
 
   useEffect(() => {
     const tl = gsap.timeline({ paused: true })
@@ -51,25 +49,6 @@ export default function Overlay() {
       tl.to(o, { opacity: 0, duration: b.out[1] - b.out[0], ease: 'power1.in' }, b.out[0])
       tl.to(n, { y: -26, duration: b.out[1] - b.out[0], ease: 'power1.in' }, b.out[0])
     })
-
-    if (legend.current) {
-      const L = LEGEND_WINDOW
-      gsap.set(legend.current, { opacity: 0 })
-      gsap.set(rows.current, { opacity: 0, y: 14 })
-      tl.to(legend.current, { opacity: 1, duration: L.in[1] - L.in[0], ease: 'power1.out' }, L.in[0])
-      tl.to(
-        rows.current,
-        {
-          opacity: 1,
-          y: 0,
-          duration: (L.in[1] - L.in[0]) * 0.8,
-          ease: 'power2.out',
-          stagger: (L.in[1] - L.in[0]) * 0.12,
-        },
-        L.in[0]
-      )
-      tl.to(legend.current, { opacity: 0, duration: L.out[1] - L.out[0], ease: 'power1.in' }, L.out[0])
-    }
 
     let raf = requestAnimationFrame(function loop() {
       raf = requestAnimationFrame(loop)
@@ -107,6 +86,11 @@ export default function Overlay() {
               {lines(b.title)}
             </h2>
             {b.body ? <p className="block__body">{b.body}</p> : null}
+            {b.id === 'roots' && (
+              <ul className="uptake-description" aria-label="Water and nutrients moving from root tips to the plant">
+                {NUTRIENTS.map(n => <li key={n.sym}>{n.name} ({n.sym}) — {n.note}</li>)}
+              </ul>
+            )}
             {b.sub ? <p className="block__sub">{b.sub}</p> : null}
             {b.rule ? <span className="block__rule" /> : null}
             {b.data ? (
@@ -122,27 +106,6 @@ export default function Overlay() {
           </div>
         </div>
       ))}
-
-      <div className="legend" ref={legend}>
-        {NUTRIENTS.map((n, i) => (
-          <div
-            className="legend__row"
-            key={n.sym}
-            ref={(el) => {
-              rows.current[i] = el
-            }}
-          >
-            <span className="legend__sym">{n.sym}</span>
-            <div>
-              <span className="legend__name">
-                <i className="legend__dot" style={{ color: n.color }} />
-                {n.name}
-              </span>
-              <p className="legend__note">{n.note}</p>
-            </div>
-          </div>
-        ))}
-      </div>
     </div>
   )
 }

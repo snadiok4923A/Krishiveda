@@ -1,3 +1,5 @@
+import { NUTRIENTS } from './story'
+
 /*
  * Every HUD annotation in the experience.
  *
@@ -52,7 +54,16 @@ export const CALLOUTS = [
   { id: 'disease', group: 'world', local: [-1.2, 1.72, 0.16], accent: 'amber', side: 'left', variant: 'node', label: 'Disease', meta: 'Blast · risk 12%', win: [0.358, 0.436], lead: [44, -18], link: 1.6 },
   { id: 'pests', group: 'world', local: [1.22, 0.98, -0.3], accent: 'amber', side: 'right', variant: 'node', label: 'Pests', meta: 'BPH · low', win: [0.364, 0.436], lead: [42, -20], link: 0.78 },
 
-  // The root zone uses the nutrient key so labels never cover the fine hairs.
+  // Leaders terminate on the actual 3D vessels, including during the orbit.
+  ...NUTRIENTS.map(n => ({
+    id: 'uptake-' + n.sym,
+    group: 'plant',
+    nutrient: n,
+    label: n.name,
+    text: n.note,
+    side: n.side,
+    win: [n.side === 'left' ? 0.574 : 0.617, 0.691],
+  })),
 
   /* ---------- 8. genome ---------- */
   { id: 'genetics', group: 'dna', local: [0.36, 0.62, 0.06], accent: 'bone', side: 'left', variant: 'node', label: 'Genetics', meta: 'Oryza sativa', win: [0.806, 0.892], lead: [46, -26], hideBehind: true },

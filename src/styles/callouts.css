@@ -20,8 +20,8 @@
 
 .callouts__svg path {
   fill: none;
-  stroke: rgba(233, 231, 221, 0.42);
-  stroke-width: 0.75;
+  stroke: rgba(233, 231, 221, 0.66);
+  stroke-width: 1.05;
   vector-effect: non-scaling-stroke;
   shape-rendering: geometricPrecision;
 }
@@ -29,7 +29,7 @@
 .callouts__svg .co-anchor {
   fill: none;
   stroke: rgba(233, 231, 221, 0.75);
-  stroke-width: 0.9;
+  stroke-width: 1.1;
 }
 
 .callouts__svg .co-core {
@@ -42,17 +42,17 @@
 }
 
 /* per-accent line + node colouring */
-.co-g[data-accent='lime'] path { stroke: rgba(169, 200, 107, 0.5); }
+.co-g[data-accent='lime'] path { stroke: rgba(169, 200, 107, 0.75); }
 .co-g[data-accent='lime'] .co-anchor { stroke: rgba(169, 200, 107, 0.9); }
 .co-g[data-accent='lime'] .co-core { fill: #cbe38f; }
 .co-g[data-accent='lime'] .co-halo { stroke: rgba(169, 200, 107, 0.5); }
 
-.co-g[data-accent='bio'] path { stroke: rgba(99, 214, 189, 0.46); }
+.co-g[data-accent='bio'] path { stroke: rgba(99, 214, 189, 0.72); }
 .co-g[data-accent='bio'] .co-anchor { stroke: rgba(99, 214, 189, 0.88); }
 .co-g[data-accent='bio'] .co-core { fill: #8ff0dc; }
 .co-g[data-accent='bio'] .co-halo { stroke: rgba(99, 214, 189, 0.45); }
 
-.co-g[data-accent='amber'] path { stroke: rgba(216, 163, 95, 0.5); }
+.co-g[data-accent='amber'] path { stroke: rgba(216, 163, 95, 0.75); }
 .co-g[data-accent='amber'] .co-anchor { stroke: rgba(216, 163, 95, 0.9); }
 .co-g[data-accent='amber'] .co-core { fill: #efc48a; }
 .co-g[data-accent='amber'] .co-halo { stroke: rgba(216, 163, 95, 0.45); }
@@ -149,4 +149,56 @@
     letter-spacing: 0.18em;
   }
   .co--node .co__meta { display: none; }
+}
+
+/* The root-zone key doubles as the six leaders. Keep the same type and
+   fine angled rules as the plant annotations, with a legible target ring. */
+.co-g--uptake path {
+  stroke: var(--flow);
+  stroke-opacity: 0.86;
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(0 1px 1px #000);
+}
+.co-g--uptake .co-anchor {
+  fill: rgba(4, 7, 6, 0.72);
+  stroke: var(--flow);
+  stroke-width: 1.5;
+}
+.co-g--uptake .co-core { fill: var(--flow); }
+.co-g--uptake .co-halo { stroke: var(--flow); stroke-width: 1.2; }
+.co--uptake {
+  width: max-content;
+  max-width: min(15.5vw, 236px);
+  text-shadow: 0 1px 4px #000, 0 0 8px #000;
+}
+.co--uptake .co__label {
+  font-size: clamp(10px, 0.8vw, 14px);
+  color: #f5f3ea;
+  letter-spacing: 0.16em;
+}
+.co__symbol {
+  color: var(--flow);
+  font-size: 1.38em;
+  margin-right: 0.65em;
+  letter-spacing: 0.02em;
+}
+.co--uptake .co__text {
+  font-size: clamp(11px, 0.84vw, 14px);
+  color: rgba(233, 231, 221, 0.74);
+  margin-top: 4px;
+}
+@media (max-width: 930px), (max-aspect-ratio: 6/5) {
+  .co--uptake .co__text { display: none; }
+  .co--uptake .co__label { font-size: clamp(9px, 1.3vw, 11px); letter-spacing: 0.12em; }
+  .co--uptake { max-width: none; }
+}
+@media (max-aspect-ratio: 93/100), (max-width: 670px) {
+  .co--uptake .co__label { font-size: clamp(9px, 2.55vw, 11px); letter-spacing: 0.08em; }
+  .co--uptake .co__symbol { display: block; margin: 0 0 4px; font-size: 1.48em; }
+}
+@media (max-aspect-ratio: 93/100) {
+  .co--uptake[data-side="left"] { text-align: left; }
+  .co--uptake[data-side="right"] { text-align: right; }
 }

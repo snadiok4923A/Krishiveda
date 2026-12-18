@@ -63,8 +63,8 @@ export const TEXT_BLOCKS = [
       { k: 'Depth', v: '0—40 CM' },
       { k: 'Uptake', v: 'Active' },
     ],
-    in: [0.583, 0.601],
-    out: [0.655, 0.681],
+    in: [0.566, 0.581],
+    out: [0.605, 0.62],
   },
   {
     id: 'signal',
@@ -99,17 +99,16 @@ export const TEXT_BLOCKS = [
   },
 ]
 
-/** The nutrient legend + the flow streams share this table. */
+// The ring, moving pulse and tint all use the same primary root. "at" is
+// arc length measured from the crown, so a label stays on its moving vessel.
 export const NUTRIENTS = [
-  { sym: 'N', name: 'Nitrogen', note: 'Growth + leaf development', color: '#a9c86b', speed: 0.19 },
-  { sym: 'P', name: 'Phosphorus', note: 'Root + energy support', color: '#d8a35f', speed: 0.15 },
-  { sym: 'K', name: 'Potassium', note: 'Strength + stress tolerance', color: '#63d6bd', speed: 0.17 },
-  { sym: 'Fe', name: 'Iron', note: 'Chlorophyll + enzymes', color: '#c9866a', speed: 0.13 },
-  { sym: 'Zn', name: 'Zinc', note: 'Early vigour', color: '#9fb8d6', speed: 0.12 },
-  { sym: 'H₂O', name: 'Water', note: 'Transport + turgor', color: '#7fbfd6', speed: 0.24 },
+  { sym: 'N', name: 'Nitrogen', note: 'Growth + leaf development', color: '#b2ee72', speed: 0.24, root: 3, at: 0.73, side: 'left', row: 0 },
+  { sym: 'P', name: 'Phosphorus', note: 'Root + energy support', color: '#ffb854', speed: 0.21, root: 5, at: 0.76, side: 'left', row: 1 },
+  { sym: 'K', name: 'Potassium', note: 'Strength + stress tolerance', color: '#42e8bf', speed: 0.20, root: 16, at: 0.83, side: 'left', row: 2 },
+  { sym: 'Fe', name: 'Iron', note: 'Chlorophyll + enzymes', color: '#ff8973', speed: 0.22, root: 7, at: 0.71, side: 'right', row: 0 },
+  { sym: 'Zn', name: 'Zinc', note: 'Early vigour', color: '#c1a3ff', speed: 0.19, root: 4, at: 0.84, side: 'right', row: 1 },
+  { sym: 'H₂O', name: 'Water', note: 'Transport + turgor', color: '#64caff', speed: 0.25, root: 20, at: 0.81, side: 'right', row: 2 },
 ]
-
-export const LEGEND_WINDOW = { in: [0.6, 0.626], out: [0.656, 0.68] }
 
 /** Vertical layout of the single continuous world the camera travels through. */
 export const WORLD = {

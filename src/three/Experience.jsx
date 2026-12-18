@@ -82,7 +82,7 @@ function Scene({ profile, onReady }) {
                 <RiceGrain profile={profile} />
             </PaddyPlant>
             <SystemNodes />
-            <AnchorProjector />
+            <AnchorProjector roots={roots} />
         </>
     );
 }

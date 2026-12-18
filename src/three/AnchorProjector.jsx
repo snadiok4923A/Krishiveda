@@ -10,13 +10,13 @@ import { scroll } from '../lib/scroll'
  * The bridge between the 3D world and the DOM callout layer: every frame each
  * annotation anchor is projected to CSS pixels and written into `anchorScreen`.
  * Nothing here touches React state — the SVG layer reads the same objects in its
- * own loop, so labels track the plant without a single re-render.
+ * after-render callback, so labels track the plant without a React render.
  *
  * Entries are resolved out of the shared map each frame rather than cached here,
  * so a remount (React's development double-mount included) can never leave the
  * DOM layer reading objects nobody writes to any more.
  */
-export default function AnchorProjector() {
+export default function AnchorProjector({ roots }) {
   const scratch = useMemo(
     () => ({
       v: new THREE.Vector3(),
@@ -32,6 +32,10 @@ export default function AnchorProjector() {
     const { v, mv, cam, inv } = scratch
     const w = size.width
     const h = size.height
+    const compact = w <= 900 || w / h <= 1.2
+    // CameraRig has just moved. Project against this frame's view, even
+    // before the renderer refreshes the camera matrix on a fast scroll.
+    camera.updateWorldMatrix(true, false)
 
     for (let i = 0; i < CALLOUTS.length; i++) {
       const c = CALLOUTS[i]
@@ -40,7 +44,8 @@ export default function AnchorProjector() {
         e = { x: 0, y: 0, fade: 0, front: false, depth: 0 }
         anchorScreen.set(c.id, e)
       }
-      let fade = fadeWindow(p, c.win[0], c.win[1], 0.02, 0.026)
+      const start = c.nutrient && compact ? 0.617 : c.win[0]
+      let fade = fadeWindow(p, start, c.win[1], c.nutrient ? 0.013 : 0.02, c.nutrient ? 0.019 : 0.026)
 
       // Keep the helix clear of floating labels on narrow screens.
       if (c.group === 'dna') fade *= w > 1100 ? 0.62 : 0
@@ -57,7 +62,12 @@ export default function AnchorProjector() {
         continue
       }
 
-      v.set(c.local[0], c.local[1], c.local[2])
+      if (c.nutrient) {
+        const { root, at } = c.nutrient
+        roots.primaries[root].getPointAt(at, v)
+      } else {
+        v.fromArray(c.local)
+      }
       if (space) {
         /* the owning group may have been moved by a useFrame that ran after its
            parent's matrix was last flushed — refresh it before projecting */
@@ -92,6 +102,8 @@ export default function AnchorProjector() {
       if (c.group === 'dna') {
         fade *= smoothstep(0.08, 0.22, Math.min(e.y / h, 1 - e.y / h))
       }
+      // The camera can still be returning from a deep zoom on reverse scroll.
+      if (c.nutrient) fade *= smoothstep(8, 36, Math.min(e.x, w - e.x, e.y, h - e.y))
       e.fade = fade
       /* a little slack outside the viewport so leaders can still swing in */
       e.front =

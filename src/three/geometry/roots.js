@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { buildTaperedTube, mergeGeometries, curveFrom, addConstAttribute } from './tube'
 import { makeRng, TAU } from '../../lib/math'
+import { NUTRIENTS } from '../../data/story'
 import { ROOT_FOCUS } from '../../data/camera'
 
 // Build a sinuous lateral in the parent's frame. Both ends are exact, so a
@@ -58,6 +59,15 @@ export function buildRootSystem({ tubes = 25, strands = 210, radial = 5, seed = 
     g.setAttribute('aWidth', new THREE.BufferAttribute(g.attributes.aT.array.map(taper), 1))
     addConstAttribute(g, 'aOrder', order)
     addConstAttribute(g, 'aTone', 0.64 + 0.36 * rng())
+    const tint = new Float32Array(g.attributes.position.count * 3)
+    if (order === 0) {
+      const vessel = NUTRIENTS.find(n => primaries[n.root] === curve)
+      if (vessel) {
+        const color = new THREE.Color(vessel.color)
+        for (let j = 0; j < tint.length; j += 3) color.toArray(tint, j)
+      }
+    }
+    g.setAttribute('aUptake', new THREE.BufferAttribute(tint, 3))
     parts.push(g)
   }
 
@@ -95,6 +105,17 @@ export function buildRootSystem({ tubes = 25, strands = 210, radial = 5, seed = 
     addRoot(branch, 0.0017 + 0.0022 * rng(), 19, 4, 1)
   }
 
+  function addHair(hair, shade) {
+    let prior = hair.getPoint(0)
+    for (let j = 1; j <= 9; j++) {
+      const next = hair.getPoint(j / 9)
+      positions.push(prior.x, prior.y, prior.z, next.x, next.y, next.z)
+      times.push((j - 1) / 9, j / 9)
+      shades.push(shade, shade)
+      prior = next
+    }
+  }
+
   // Tertiary fibres have submillimetre tips. Batch them as one set of lines.
   for (const parent of branches) {
     for (let i = 0; i < 3; i++) {
@@ -103,15 +124,21 @@ export function buildRootSystem({ tubes = 25, strands = 210, radial = 5, seed = 
       const dir = new THREE.Vector3(Math.cos(angle), -rng(), Math.sin(angle))
         .addScaledVector(parent.getTangentAt(t), 0.69).normalize().multiplyScalar(0.035 + rng() * 0.105)
       const hair = lateral(parent.getPointAt(t), dir, rng, 6, 0.005)
-      const shade = rng()
-      let prior = hair.getPoint(0)
-      for (let j = 1; j <= 9; j++) {
-        const next = hair.getPoint(j / 9)
-        positions.push(prior.x, prior.y, prior.z, next.x, next.y, next.z)
-        times.push((j - 1) / 9, j / 9)
-        shades.push(shade, shade)
-        prior = next
-      }
+      addHair(hair, rng())
+    }
+  }
+
+  // Additional, very fine side hairs. A separate seed keeps the camera's
+  // selected filaments and their later winding into DNA identical.
+  const fine = makeRng(seed + 157)
+  for (const parent of branches) {
+    const base = 0.18 + fine() * 0.6
+    for (let i = 0; i < 2; i++) {
+      const t = base + 0.067 * i
+      const a = fine() * TAU
+      const v = new THREE.Vector3(Math.cos(a), -fine(), Math.sin(a))
+        .addScaledVector(parent.getTangentAt(t), 0.48).normalize().multiplyScalar(0.022 + fine() * 0.063)
+      addHair(lateral(parent.getPointAt(t), v, fine, 5, 0.004), fine() * 0.68)
     }
   }
 
@@ -149,17 +176,9 @@ export function buildRootSystem({ tubes = 25, strands = 210, radial = 5, seed = 
   strandGeom.setAttribute('aT', new THREE.Float32BufferAttribute(times, 1))
   strandGeom.setAttribute('aRand', new THREE.Float32BufferAttribute(shades, 1))
 
-  function path(i, n) {
-    const parent = primaries[Math.floor(i / n * primaries.length)]
-    const points = parent.getSpacedPoints(48).reverse().map(p => p.toArray())
-    const a = i / n * TAU
-    points.push([0.01, 0.2, 0], [0.02, 0.7, 0.005], [0.04, 1.2, 0], [0.055, 1.62, -0.01],
-      [0.06 + Math.cos(a) * 0.18, 1.9, Math.sin(a) * 0.18],
-      [0.06 + Math.cos(a) * 0.42, 2.02, Math.sin(a) * 0.42])
-    return curveFrom(points, 0.4)
-  }
-  return {
-    tubes: tubeGeom, strands: strandGeom, primaries, hairs, focus,
-    paths: n => Array.from({ length: n }, (_, i) => path(i, n)),
-  }
+  // Reuse the exact curve, reversing the sampling direction for uptake.
+  const uptake = NUTRIENTS.map(({ root }) => ({
+    getPointAt: (t, out) => primaries[root].getPointAt(1 - t, out),
+  }))
+  return { tubes: tubeGeom, strands: strandGeom, primaries, hairs, focus, uptake }
 }

@@ -99,7 +99,7 @@ export default function CameraRig({ mobile = false }) {
       const closeup = THREE.MathUtils.smoothstep(p, 0.652, 0.711)
       const leave = 1 - THREE.MathUtils.smoothstep(p, 0.88, 0.915)
       const macro = portrait * below * leave
-      fov = Math.min(fov, 88 - 31 * opening - (11 + 17 * closeup) * macro)
+      fov = Math.min(fov, 88 - 31 * opening - (5 + 23 * closeup) * macro)
     }
     camera.fov = damp(camera.fov, fov, 6, dt)
     camera.updateProjectionMatrix()
