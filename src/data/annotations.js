@@ -59,10 +59,11 @@ export const CALLOUTS = [
     id: 'uptake-' + n.sym,
     group: 'plant',
     nutrient: n,
+    accent: 'bone',
     label: n.name,
     text: n.note,
     side: n.side,
-    win: [n.side === 'left' ? 0.574 : 0.617, 0.691],
+    win: [n.side === 'left' ? 0.574 : 0.617, 0.682],
   })),
 
   /* ---------- 8. genome ---------- */

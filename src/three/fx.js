@@ -3,7 +3,6 @@ import { envU } from '../lib/env'
 import { PALETTE, C, plantU } from './materials'
 import { POINTS_VERT, POINTS_FRAG } from './shaders/pointsGlsl'
 import { STRAND_VERT, STRAND_FRAG } from './shaders/strandGlsl'
-import { STREAM_VERT, STREAM_FRAG } from './shaders/streamGlsl'
 import { DNA_VERT, DNA_FRAG } from './shaders/dnaGlsl'
 import { MARK_VERT, MARK_FRAG, LINK_VERT, LINK_FRAG } from './shaders/hudGlsl'
 import { MICRO_VERT, MICRO_FRAG } from './shaders/microGlsl'
@@ -74,21 +73,6 @@ export function makeStrandMaterial({
     uWind: plantU.uWind,
     uSway: { value: sway },
     uLife: { value: life },
-  })
-}
-
-export function makeStreamMaterial({ texture, cols, rows, speedScale = 1 }) {
-  return fx(STREAM_VERT, STREAM_FRAG, {
-    uPaths: { value: texture },
-    uCols: { value: cols },
-    uRows: { value: rows },
-    uViewH: plantU.uViewH,
-    uOpacity: { value: 0 },
-    uSpeedScale: { value: speedScale },
-  }, {
-    // This is a cutaway: a vessel's own surface must not hide its pulse.
-    depthTest: false,
-    blending: THREE.NormalBlending,
   })
 }
 

@@ -59,15 +59,10 @@ export function buildRootSystem({ tubes = 25, strands = 210, radial = 5, seed = 
     g.setAttribute('aWidth', new THREE.BufferAttribute(g.attributes.aT.array.map(taper), 1))
     addConstAttribute(g, 'aOrder', order)
     addConstAttribute(g, 'aTone', 0.64 + 0.36 * rng())
-    const tint = new Float32Array(g.attributes.position.count * 3)
-    if (order === 0) {
-      const vessel = NUTRIENTS.find(n => primaries[n.root] === curve)
-      if (vessel) {
-        const color = new THREE.Color(vessel.color)
-        for (let j = 0; j < tint.length; j += 3) color.toArray(tint, j)
-      }
-    }
-    g.setAttribute('aUptake', new THREE.BufferAttribute(tint, 3))
+    // Only the labelled roots carry a moving highlight. All roots share the
+    // same natural surface colour and texture.
+    const vessel = order === 0 && NUTRIENTS.find(n => primaries[n.root] === curve)
+    addConstAttribute(g, 'aUptake', vessel?.speed ?? 0)
     parts.push(g)
   }
 
@@ -176,9 +171,5 @@ export function buildRootSystem({ tubes = 25, strands = 210, radial = 5, seed = 
   strandGeom.setAttribute('aT', new THREE.Float32BufferAttribute(times, 1))
   strandGeom.setAttribute('aRand', new THREE.Float32BufferAttribute(shades, 1))
 
-  // Reuse the exact curve, reversing the sampling direction for uptake.
-  const uptake = NUTRIENTS.map(({ root }) => ({
-    getPointAt: (t, out) => primaries[root].getPointAt(1 - t, out),
-  }))
-  return { tubes: tubeGeom, strands: strandGeom, primaries, hairs, focus, uptake }
+  return { tubes: tubeGeom, strands: strandGeom, primaries, hairs, focus }
 }

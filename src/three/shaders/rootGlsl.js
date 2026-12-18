@@ -7,11 +7,11 @@ uniform float uViewH;
 varying float vCoverage;
 attribute float aTone;
 attribute float aT;
-attribute vec3 aUptake;
+attribute float aUptake;
 varying vec3 vView;
 varying vec3 vN;
 varying vec4 vRoot;
-varying vec3 vUptake;
+varying float vUptake;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   // Preserve a soft silhouette when a lateral becomes narrower than a pixel.
@@ -32,11 +32,12 @@ ${SNOISE}
 uniform float uFade;
 varying float vCoverage;
 uniform float uFlow;
+uniform float uSpeedScale;
 uniform float uFocus;
 varying vec3 vView;
 varying vec3 vN;
 varying vec4 vRoot;
-varying vec3 vUptake;
+varying float vUptake;
 void main() {
   vec3 N = normalize(vN);
   vec3 V = normalize(vView);
@@ -61,12 +62,17 @@ void main() {
   vec3 color = straw * (0.145 + 0.81*diffuse + 0.13*rim + 0.051*rib);
   color *= 1.0 + 0.18*ridge + 0.23*pore;
   color += vec3(0.42,0.38,0.29) * gloss * (1.0 + 0.46*ridge);
-  float pulse = 0.5 + 0.5*cos(13.0*t + 1.85*uTime + 28.0*shade);
-  color += vec3(0.19,0.105,0.04) * pow(pulse, 9.0) * uFlow;
   color *= mix(1.0, 0.24, depth) * mix(1.0,0.73,fine) * shade * closeFade;
   color *= 1.0 - 0.55*smoothstep(0.68,1.0,t);
-  float path = step(0.01, dot(vUptake, vUptake)) * smoothstep(0.04, 0.26, t);
-  color = mix(color, vUptake * (0.52 + 0.35*diffuse), 0.61 * path * uFlow);
+  // t increases from crown to tip. Move a soft, tapered sheen towards t=0,
+  // keeping the ridges visible and the highlight inside the root silhouette.
+  if (vUptake > 0.0 && uFlow > 0.0) {
+    float phase = fract(2.0 * (t + uTime * uSpeedScale * vUptake) + 7.0 * shade);
+    float wash = smoothstep(0.0, 0.07, phase) * (1.0 - smoothstep(0.07, 0.39, phase));
+    float ends = smoothstep(0.025, 0.13, t) * (1.0 - smoothstep(0.91, 1.0, t));
+    float light = (0.48 + 0.24 * diffuse) * (1.0 + 0.10 * ridge);
+    color += straw * light * wash * uFlow * ends * closeFade;
+  }
   gl_FragColor = vec4(color, uFade * sqrt(vCoverage));
 }
 `

@@ -19,33 +19,35 @@ import { clamp } from '../lib/math'
 
 const EDGE = 8 /* px kept between a label and the edge of the viewport */
 
-// Anchor the annotations in two quiet columns. On portrait screens put
-// the outer labels above and below the root fan to leave room for the fibres.
+// Match the plant's short angled leaders, leaving room for the dense
+// centre of the root fan. Portrait labels sit just above or below the tips.
 function nutrientLeader(c, view, ax, ay, width, height) {
   const { w, h } = view
   const { row, side } = c.nutrient
   const left = side === 'left'
   const dir = left ? -1 : 1
-  const portrait = w / h <= 0.93
-  const rowY = (portrait ? [0.272, 0.49, 0.716] : [0.234, 0.473, 0.747])[row] * h
-  const edge = portrait ? Math.max(12, 0.045*w) : Math.min(0.184*w, 290)
-  let tx = left ? edge : w - edge
-  let x = left ? tx - width - 10 : tx + 10
-  let y = rowY - height/2
-  if (portrait) {
-    const inset = left ? edge : edge + 16
-    x = left ? inset : w - inset - width
-    if (row !== 1) {
-      tx = left ? inset : w - inset
-      y = row === 0 ? rowY - height - 9 : rowY + 9
-    } else {
-      tx = left ? x + width + 6 : x - 6
-    }
+  if (w / h <= 0.93) {
+    const inset = Math.max(12, 0.045 * w) + (left ? 0 : 16)
+    const x = left ? inset : w - inset - width
+    const ey = [0.305, 0.49, 0.658][row] * h
+    const y = [ey - height - 9, ey - height / 2, ey + 9][row]
+    const tx = row === 1 ? (left ? x + width + 6 : x - 6) : (left ? inset : w - inset)
+    const ex = row === 1
+      ? ax + dir * Math.min(Math.abs(ay - ey), Math.abs(tx - ax) * 0.56)
+      : tx - dir * 0.065 * w
+    return { x, y, tx, ex, ey }
   }
-  const elbow = portrait && row !== 1
-    ? tx - dir * 0.095*w
-    : ax + dir * Math.min(Math.abs(ay - rowY), Math.abs(tx - ax)*0.62)
-  return { x, y, tx, ex: elbow, ey: rowY }
+
+  // Keep labels outside the fine laterals even as the camera pans across.
+  const span = Math.min(w, 1.8 * h)
+  const gap = span * (row === 1 ? 0.16 : 0.09)
+  const edge = Math.max(width + 18, Math.min(w / 2 - 0.285 * span, (left ? ax : w - ax) - gap))
+  const tx = left ? edge : w - edge
+  const x = left ? tx - width - 10 : tx + 10
+  const dy = Math.min(h * 0.067, 56, Math.abs(tx - ax) * 0.6)
+  const ey = clamp(ay + [-1, -0.68, 1][row] * dy, 0.165 * h, 0.8 * h)
+  const ex = ax + dir * Math.min(Math.abs(ay - ey), Math.abs(tx - ax) * 0.56)
+  return { x, y: ey - height / 2, tx, ex, ey }
 }
 
 export default function Callouts() {
@@ -140,7 +142,7 @@ export default function Callouts() {
         cell.g.style.opacity = fade.toFixed(3)
 
         /* dots shrink with distance, so a far anchor reads as far away */
-        const ds = c.nutrient ? (view.w < 700 ? 1.34 : 1.72) : clamp(2.1 / Math.max(e.depth, 0.35), 0.86, 1.3)
+        const ds = clamp(2.1 / Math.max(e.depth, 0.35), 0.86, c.nutrient ? 1 : 1.3)
         const cx = ax.toFixed(1)
         const cy = ay.toFixed(1)
         cell.core.setAttribute('cx', cx)
@@ -177,7 +179,7 @@ export default function Callouts() {
             key={c.id}
             className={c.nutrient ? 'co-g co-g--uptake' : 'co-g'}
             data-accent={c.accent}
-            style={{ opacity: 0, visibility: 'hidden', '--flow': c.nutrient?.color }}
+            style={{ opacity: 0, visibility: 'hidden' }}
             ref={put(i, 'g')}
           >
             <path pathLength="1" strokeDasharray="1" style={{ strokeDashoffset: 1 }} ref={put(i, 'path')} />
@@ -194,7 +196,7 @@ export default function Callouts() {
           className={`co${c.variant === 'node' ? ' co--node' : ''}${c.nutrient ? ' co--uptake' : ''}`}
           data-side={c.side}
           data-accent={c.accent}
-          style={{ visibility: 'hidden', '--flow': c.nutrient?.color }}
+          style={{ visibility: 'hidden' }}
           ref={put(i, 'label')}
         >
           {c.code ? <span className="co__code">{c.code}</span> : null}

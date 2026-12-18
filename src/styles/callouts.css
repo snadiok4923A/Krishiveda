@@ -151,23 +151,16 @@
   .co--node .co__meta { display: none; }
 }
 
-/* The root-zone key doubles as the six leaders. Keep the same type and
-   fine angled rules as the plant annotations, with a legible target ring. */
+/* Use the plant's neutral, fine leaders and a small open registration ring. */
 .co-g--uptake path {
-  stroke: var(--flow);
-  stroke-opacity: 0.86;
-  stroke-width: 1.25;
+  stroke-width: 0.78;
   stroke-linejoin: round;
-  stroke-linecap: round;
-  filter: drop-shadow(0 1px 1px #000);
 }
 .co-g--uptake .co-anchor {
-  fill: rgba(4, 7, 6, 0.72);
-  stroke: var(--flow);
-  stroke-width: 1.5;
+  stroke-width: 0.85;
+  fill: rgba(9, 9, 7, 0.42);
 }
-.co-g--uptake .co-core { fill: var(--flow); }
-.co-g--uptake .co-halo { stroke: var(--flow); stroke-width: 1.2; }
+.co-g--uptake .co-halo { display: none; }
 .co--uptake {
   width: max-content;
   max-width: min(15.5vw, 236px);
@@ -175,18 +168,18 @@
 }
 .co--uptake .co__label {
   font-size: clamp(10px, 0.8vw, 14px);
-  color: #f5f3ea;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.2em;
 }
 .co__symbol {
-  color: var(--flow);
-  font-size: 1.38em;
+  color: rgba(221, 210, 181, 0.88);
+  text-transform: none;
+  font-size: 1.08em;
   margin-right: 0.65em;
   letter-spacing: 0.02em;
 }
 .co--uptake .co__text {
   font-size: clamp(11px, 0.84vw, 14px);
-  color: rgba(233, 231, 221, 0.74);
+  color: rgba(233, 231, 221, 0.64);
   margin-top: 4px;
 }
 @media (max-width: 930px), (max-aspect-ratio: 6/5) {
@@ -196,7 +189,7 @@
 }
 @media (max-aspect-ratio: 93/100), (max-width: 670px) {
   .co--uptake .co__label { font-size: clamp(9px, 2.55vw, 11px); letter-spacing: 0.08em; }
-  .co--uptake .co__symbol { display: block; margin: 0 0 4px; font-size: 1.48em; }
+  .co--uptake .co__symbol { display: block; margin: 0 0 4px; font-size: 1.16em; }
 }
 @media (max-aspect-ratio: 93/100) {
   .co--uptake[data-side="left"] { text-align: left; }

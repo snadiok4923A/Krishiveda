@@ -38,27 +38,3 @@ export function randArray(n, rng, scale = 1, offset = 0) {
   for (let i = 0; i < n; i++) a[i] = offset + rng() * scale
   return a
 }
-
-/** Bake a set of curves into one float texture: one row per curve. */
-export function bakePaths(curves, cols = 128) {
-  const rows = curves.length
-  const data = new Float32Array(cols * rows * 4)
-  const v = new THREE.Vector3()
-  curves.forEach((c, r) => {
-    for (let i = 0; i < cols; i++) {
-      c.getPointAt(i / (cols - 1), v)
-      const o = (r * cols + i) * 4
-      data[o] = v.x
-      data[o + 1] = v.y
-      data[o + 2] = v.z
-      data[o + 3] = 1
-    }
-  })
-  const tex = new THREE.DataTexture(data, cols, rows, THREE.RGBAFormat, THREE.FloatType)
-  tex.minFilter = THREE.NearestFilter
-  tex.magFilter = THREE.NearestFilter
-  tex.wrapS = THREE.ClampToEdgeWrapping
-  tex.wrapT = THREE.ClampToEdgeWrapping
-  tex.needsUpdate = true
-  return { texture: tex, cols, rows }
-}
