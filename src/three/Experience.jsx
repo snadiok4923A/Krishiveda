@@ -1,15 +1,16 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { PerformanceMonitor } from "@react-three/drei";
 import {
     EffectComposer,
     Bloom,
-    DepthOfField,
     Vignette,
     Noise,
     ChromaticAberration,
 } from "@react-three/postprocessing";
+import { Effect, EffectAttribute, BlendFunction } from "postprocessing";
+import { FIELD_FOCUS } from "./shaders/fieldGlsl";
 import CameraRig, { rigState } from "./CameraRig";
 import Atmosphere from "./Atmosphere";
 import FieldBackdrop from "./FieldBackdrop";
@@ -51,7 +52,7 @@ function Frame({ onReady }) {
             painted.current += 1;
             if (painted.current === 4 && onReady) onReady();
         }
-    }, 0);
+    }, -2);
     return null;
 }
 
@@ -73,9 +74,9 @@ function Scene({ profile, onReady }) {
             <Frame onReady={onReady} />
             <CameraRig mobile={profile.isMobile} />
             <Atmosphere profile={profile} />
-            <FieldBackdrop profile={profile} />
             <SoilWorld profile={profile} />
             <PaddyPlant profile={profile}>
+                <FieldBackdrop profile={profile} />
                 <RootSystem profile={profile} roots={roots} />
                 <Genome profile={profile} roots={roots} />
                 <RiceGrain profile={profile} />
@@ -88,17 +89,23 @@ function Scene({ profile, onReady }) {
 
 function Post({ profile, degraded }) {
     const post = profile.post;
-    const dof = post.dof && !degraded;
     const bloom = post.bloom;
+    const focus = useMemo(() => new Effect("FieldFocus", FIELD_FOCUS, {
+        attributes: EffectAttribute.DEPTH | EffectAttribute.CONVOLUTION,
+        blendFunction: BlendFunction.NORMAL,
+        uniforms: new Map([
+            ["focusDistance", new THREE.Uniform(0)],
+            ["softness", new THREE.Uniform(0)],
+        ]),
+    }), []);
+    useEffect(() => () => focus.dispose(), [focus]);
+    useFrame(({ camera }) => {
+        focus.uniforms.get("focusDistance").value = rigState.focus;
+        focus.uniforms.get("softness").value = THREE.MathUtils.smoothstep(camera.position.y, 0, 0.46);
+    });
     return (
         <EffectComposer multisampling={0} enableNormalPass={false}>
-            {dof ? (
-                <DepthOfField
-                    target={rigState.target}
-                    focusRange={0.022}
-                    bokehScale={post.bokehScale}
-                />
-            ) : null}
+            <primitive object={focus} />
             {bloom ? (
                 <Bloom
                     intensity={degraded ? 0.18 : 0.26}

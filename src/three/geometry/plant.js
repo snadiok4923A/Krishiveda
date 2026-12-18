@@ -26,13 +26,16 @@ function mergeParts(parts) {
     return merged;
 }
 
-export function buildPaddyPlant({ leafSegments = 28, radial = 8, seed = 11 } = {}) {
+export function buildPaddyPlant({ leafSegments = 28, radial = 8, seed = 11, field = null } = {}) {
     const rng = makeRng(seed);
     const culms = [];
     const blades = [];
     const heads = [];
 
     SHOOTS.forEach(([h, spread, angle, scale, heading], id) => {
+        // Surrounding hills use the same shoot layout and blade curves. Thin
+        // the less visible tillers first and retain the full central specimen.
+        if (field && !field.shoots.includes(id)) return;
         const dx = Math.cos(angle);
         const dz = Math.sin(angle);
         const foot = id === 0 ? 0 : scale ? 0.032 : 0.061;
@@ -43,11 +46,11 @@ export function buildPaddyPlant({ leafSegments = 28, radial = 8, seed = 11 } = {
             return [dx * lateral - dz * offset, h * t, dz * lateral + dx * offset];
         });
         const stem = curveFrom(points);
-        const baseRadius = (scale ? 0.014 : 0.009) * (radial <= 5 ? 1.15 : 1) * (0.9 + 0.2 * rng());
+        const baseRadius = (field ? 1.22 : 1) * (scale ? 0.014 : 0.009) * (radial <= 5 ? 1.15 : 1) * (0.9 + 0.2 * rng());
         const radius = (t) => baseRadius * (1 - 0.58 * t);
         const nodes = scale ? [0.095, 0.265, 0.44, 0.62, 0.815] : [0.1, 0.36, 0.62, 0.87];
         culms.push(buildTaperedTube(stem, {
-            radial, samples: 42, capStart: true, capEnd: !scale,
+            radial, samples: field ? 5 : 42, capStart: !field, capEnd: !scale || (field && !field.heads.includes(id)),
             radius: (t) => {
                 const swelling = nodes.some((node) => Math.abs(t - node) < 0.014);
                 return radius(t) * (swelling ? 1.16 : 1);
@@ -68,8 +71,9 @@ export function buildPaddyPlant({ leafSegments = 28, radial = 8, seed = 11 } = {
             const size = scale ? [0.82, 1.06, 1.26, 1.02, 0.64] : [0.64, 0.91, 1.07, 0.92];
             blades.push(buildRiceBlade({
                 origin, angle: azimuth, age, segments: leafSegments,
-                length: size[i] * (0.84 + 0.28 * rng()),
-                width: (flag ? 0.021 : 0.023) * (0.82 + 0.35 * rng()) * (radial <= 5 ? 1.16 : 1),
+                simple: !!field,
+                length: size[i] * (0.84 + 0.28 * rng()) * (field && flag ? 1.52 : 1),
+                width: (field ? 1.24 : 1) * (flag ? 0.021 : 0.023) * (0.82 + 0.35 * rng()) * (radial <= 5 ? 1.16 : 1),
                 pitch: (flag ? 0.16 : 0.17 + 0.22 * age) + rng() * 0.17,
                 bend: flag ? 0.28 + 0.55 * rng() : 0.65 + 1.35 * age + 0.74 * rng(),
                 twist: (rng() - 0.5) * 2.6,
@@ -77,12 +81,13 @@ export function buildPaddyPlant({ leafSegments = 28, radial = 8, seed = 11 } = {
             }));
         });
 
-        if (scale) {
+        if (scale && (!field || field.heads.includes(id))) {
             heads.push(buildPanicle({
                 origin: stem.getPointAt(1),
                 tangent: stem.getTangentAt(1),
                 heading, scale, radius: radius(1), radial,
-                branches: id === 0 ? 11 : 8,
+                branches: field ? field.branches : id === 0 ? 11 : 8,
+                field,
                 seed: seed + 37 * (id + 1),
             }));
         }

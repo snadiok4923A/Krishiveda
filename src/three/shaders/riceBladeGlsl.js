@@ -90,6 +90,9 @@ void main() {
   float grazing = pow(1.0 - clamp(dot(N,V), 0.0, 1.0), 3.0);
   float spec = pow(max(0.0, dot(N, normalize(L+V))), 28.0);
   col += (0.095*spec + 0.028*grazing) * vec3(0.95, 1.0, 0.76);
+  // Diffused key light along the main leaves against the shaded canopy.
+  col += tissue * vec3(0.25, 0.21, 0.17) + vec3(0.046, 0.054, 0.018) * (edge + midrib);
+  col = mix(col, vec3(1.0, 1.02, 0.81) * dot(col, vec3(0.30, 0.64, 0.06)), 0.29);
   col *= shade * (1.0 - 0.66*uDepth);
   gl_FragColor = vec4(applyFog(mix(uFogColor, col, uFade)), 1.0);
 }

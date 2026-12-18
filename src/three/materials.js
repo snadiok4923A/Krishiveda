@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { envU } from "../lib/env";
-import { LEAF_VERT, LEAF_FRAG } from "./shaders/leafGlsl";
+import { FIELD_VERT, FIELD_FRAG } from "./shaders/fieldGlsl";
 import { BLADE_VERT, BLADE_FRAG } from "./shaders/riceBladeGlsl";
 import { STEM_VERT, STEM_FRAG } from "./shaders/stemGlsl";
 import { SPIKELET_VERT, SPIKELET_FRAG } from "./shaders/spikeletGlsl";
@@ -60,12 +60,6 @@ export const plantU = {
     uViewH: { value: 1080 },
 };
 
-// Shared by the sky and flooded ground, including during the descent.
-export const fieldU = {
-    uField: { value: null },
-    uFieldUv: { value: new THREE.Vector4(0, 0, 0, 0) },
-};
-
 const mat = (vertexShader, fragmentShader, uniforms, opts = {}) =>
     new THREE.ShaderMaterial({
         uniforms: { ...envU, ...uniforms },
@@ -83,20 +77,11 @@ export function makeRiceBladeMaterial() {
     );
 }
 
-export function makeLeafMaterial({ spec = 0.2, dry = 0 } = {}) {
+export function makeFieldMaterial() {
     return mat(
-        LEAF_VERT,
-        LEAF_FRAG,
-        {
-            uWind: plantU.uWind,
-            uFade: plantU.uFade,
-            uColorDeep: { value: C(PALETTE.leafDeep) },
-            uColorLight: { value: C(PALETTE.leafLight) },
-            uColorEdge: { value: C(PALETTE.leafEdge) },
-            uColorSss: { value: C(PALETTE.leafSss) },
-            uSpec: { value: spec },
-            uDry: { value: dry },
-        },
+        FIELD_VERT,
+        FIELD_FRAG,
+        { uWind: plantU.uWind, uMature: plantU.uMature },
         { side: THREE.DoubleSide },
     );
 }
@@ -142,7 +127,6 @@ export function makeGroundMaterial() {
         GROUND_VERT,
         GROUND_FRAG,
         {
-            ...fieldU,
             uColorMud: { value: C(PALETTE.mud) },
             uColorWet: { value: C(PALETTE.wet) },
             uColorAlgae: { value: C(PALETTE.algae) },
@@ -202,7 +186,7 @@ export function makeSkyMaterial() {
     return mat(
         SKY_VERT,
         SKY_FRAG,
-        { ...fieldU, uHaze: { value: 1 } },
+        { uHaze: { value: 1 } },
         { side: THREE.BackSide, depthWrite: false },
     );
 }

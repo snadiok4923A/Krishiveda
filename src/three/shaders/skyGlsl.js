@@ -1,8 +1,6 @@
-import { FIELD_FRAG } from "./fieldGlsl";
 import { ENV_UNIFORMS, SNOISE } from "./common";
 
-// The sphere shows the screen-aligned field above ground, then returns to
-// the original direction-dependent haze for the subterranean chapters.
+// Only atmospheric haze is projected on the sky. The crop is world geometry.
 
 export const SKY_VERT = /* glsl */ `
 varying vec3 vDir;
@@ -15,7 +13,6 @@ void main() {
 export const SKY_FRAG = /* glsl */ `
 ${ENV_UNIFORMS}
 ${SNOISE}
-${FIELD_FRAG}
 uniform float uHaze;
 varying vec3 vDir;
 
@@ -40,11 +37,12 @@ float cloudDetail(vec3 p) {
 }
 
 void main() {
-  // Damping lets the camera lag behind a fast scroll. Keep the field in
-  // view until the lens actually crosses the ground, in either direction.
   float above = smoothstep(-0.22, 0.0, cameraPosition.y);
+  vec3 haze = mix(vec3(0.020, 0.028, 0.021), vec3(0.006, 0.009, 0.008),
+                  smoothstep(0.0, 0.62, vDir.y));
+  haze += vec3(0.003) * snoise(vDir * vec3(4.0, 6.0, 4.0) + uTime * 0.008);
   if (above == 1.0) {
-    gl_FragColor = vec4(fieldColor(), 1.0);
+    gl_FragColor = vec4(haze, 1.0);
     return;
   }
   float up = clamp(vDir.y * 0.5 + 0.5, 0.0, 1.0);
@@ -164,7 +162,7 @@ void main() {
   col += uSunColor * pow(s, 12.0) * 0.08 * uSunI;
   col += uSunColor * pow(s, 4.0) * 0.03 * uSunI * uHaze;
 
-  if (above > 0.0) col = mix(col, fieldColor(), above);
+  if (above > 0.0) col = mix(col, haze, above);
   gl_FragColor = vec4(col, 1.0);
 }
 `;

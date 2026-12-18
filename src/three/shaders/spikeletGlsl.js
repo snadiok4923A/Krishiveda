@@ -66,8 +66,9 @@ void main() {
   float diffuse = clamp((dot(N,L) + 0.36) / 1.36, 0.0, 1.0);
   float sheen = pow(max(dot(N, normalize(V + L)), 0.0), 16.0);
   float rim = pow(1.0 - clamp(dot(N,V), 0.0, 1.0), 2.5);
-  vec3 light = vec3(0.34, 0.32, 0.25) + uSunColor * uSunI * (0.19 + 1.7*diffuse);
+  vec3 light = vec3(0.50, 0.47, 0.35) + uSunColor * uSunI * (0.19 + 1.7*diffuse);
   vec3 col = hull * light + vec3(1.0, 0.89, 0.54) * (0.12*sheen + 0.046*rim);
+  col = mix(col, vec3(1.04, 1.01, 0.77) * dot(col, vec3(0.30, 0.64, 0.06)), 0.25);
   col *= vExposure * (0.53 + 0.47*smoothstep(0.0, 0.35, t));
   gl_FragColor = vec4(applyFog(mix(uFogColor, col, uFade)), 1.0);
 }

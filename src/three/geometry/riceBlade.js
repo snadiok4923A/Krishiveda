@@ -8,12 +8,12 @@ import { smoothstep } from "../../lib/math";
  * the stem, then opens into two slightly cupped sides with a narrow midrib.
  */
 export function buildRiceBlade({
-    origin, angle, length, width, pitch, bend, twist, phase, age, segments,
+    origin, angle, length, width, pitch, bend, twist, phase, age, segments, simple = false,
 }) {
     const positions = [];
     const uvs = [];
     const indices = [];
-    const sides = [-1, -0.55, -0.1, 0, 0.1, 0.55, 1];
+    const sides = simple ? [-1, 1] : [-1, -0.55, -0.1, 0, 0.1, 0.55, 1];
     const cols = sides.length;
     const center = origin.clone();
     const axis = new THREE.Vector3();

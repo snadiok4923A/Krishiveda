@@ -45,6 +45,11 @@ export default function CameraRig({ mobile = false }) {
     sampleVecTrack(CAM_POS, p, wantPos)
     sampleVecTrack(CAM_TARGET, p, wantTgt)
 
+    const aspect = size.width / Math.max(size.height, 1)
+    const portrait = 1 - THREE.MathUtils.smoothstep(aspect, 0.5, 0.85)
+    const opening = portrait * (1 - THREE.MathUtils.smoothstep(p, 0.02, 0.14))
+    wantTgt.x *= 1 - 0.93 * opening
+
     if (mobile) {
       /* stand a little further back so the same story fits a narrow frame */
       wantPos.x *= 1.04
@@ -76,11 +81,12 @@ export default function CameraRig({ mobile = false }) {
 
     /* keep the horizontal field constant so portrait screens still see the
        whole plant rather than a crop of it */
-    const aspect = size.width / Math.max(size.height, 1)
     let fov = sampleTrack(CAM_FOV, p)
     if (aspect < REF_ASPECT) {
       fov = (2 * Math.atan(Math.tan(fov * DEG * 0.5) * (REF_ASPECT / aspect))) / DEG
-      fov = Math.min(fov, 88)
+      // In portrait, fill the opening with the crop instead of a large strip
+      // of bare soil. Ease back to the normal framing before the close-ups.
+      fov = Math.min(fov, 88 - 31 * opening)
     }
     camera.fov = damp(camera.fov, fov, 6, dt)
     camera.updateProjectionMatrix()

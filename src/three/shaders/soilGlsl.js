@@ -1,4 +1,3 @@
-import { FIELD_FRAG } from "./fieldGlsl";
 import {
     ENV_UNIFORMS,
     FOG_VERT,
@@ -14,7 +13,10 @@ export const GROUND_VERT = /* glsl */ `
 ${ENV_UNIFORMS}
 ${FOG_VERT}
 attribute float aT;
+attribute float aContact;
 varying float vT;
+varying float vContact;
+varying vec3 vLocal;
 varying vec2 vUv;
 varying vec3 vWorld;
 varying vec3 vNrm;
@@ -24,10 +26,13 @@ void main() {
   /* subtle natural water ripple in depressions, gentle near center */
   float damp = 1.0 - smoothstep(0.85, 1.0, aT);
   float ripple = (sin(pos.x * 2.8 + uTime * 0.45) * 0.0028 + cos(pos.z * 2.1 - uTime * 0.38) * 0.0032) * damp;
-  pos.y += ripple;
+  float center = 1.0 - smoothstep(0.10, 0.52, length(pos.xz));
+  pos.y = mix(pos.y + ripple, 0.005, center);
 
   vec4 world = modelMatrix * vec4(pos, 1.0);
   vT = aT;
+  vContact = aContact;
+  vLocal = pos;
   vUv = uv;
   vWorld = world.xyz;
   vNrm = normalize(mat3(modelMatrix) * normal);
@@ -43,11 +48,12 @@ ${FOG_FRAG}
 ${HASH}
 ${SNOISE}
 ${SUB_LIGHT}
-${FIELD_FRAG}
 uniform vec3 uColorMud;
 uniform vec3 uColorWet;
 uniform vec3 uColorAlgae;
 varying float vT;
+varying float vContact;
+varying vec3 vLocal;
 varying vec2 vUv;
 varying vec3 vWorld;
 varying vec3 vNrm;
@@ -99,23 +105,6 @@ float waterPools(vec3 p) {
 
 void main() {
   vec3 N = normalize(vNrm);
-  // Still write depth to hide roots until the camera crosses the surface.
-  // Keep the distant ground identical to the sky, even at a grazing angle.
-  float radius = length(vWorld.xz);
-  float descent = 1.0 - smoothstep(0.32, 0.78, cameraPosition.y);
-  // Reveal the surface from the bottom of the frame towards the horizon.
-  float front = 3.3 * descent;
-  float nearSoil = 1.0 - smoothstep(front - 1.25, front, vFogDepth);
-  float soil = mix(1.0, nearSoil, smoothstep(-0.055, 0.07, cameraPosition.y));
-  vec3 field = vec3(0.0);
-  if (soil < 1.0) {
-    float contact = mix(0.25, 1.0, smoothstep(0.05, 0.36, radius));
-    field = fieldColor() * contact;
-    if (soil == 0.0) {
-      gl_FragColor = vec4(field, 1.0);
-      return;
-    }
-  }
   bool under = !gl_FrontFacing;
   if (under) N = -N;
   vec3 V = normalize(cameraPosition - vWorld);
@@ -127,16 +116,16 @@ void main() {
   float closeDetail = 1.0 - smoothstep(0.4, 6.5, dist);
 
   /* Compute water mask */
-  float waterRaw = waterPools(vWorld);
+  float waterRaw = waterPools(vLocal);
   float waterMask = smoothstep(0.48, 0.74, waterRaw);
   float wetTransition = smoothstep(0.35, 0.64, waterRaw);
 
   /* Multi-scale procedural soil normal perturbation for genuine 3D texture */
   if (!under && detailFactor > 0.01) {
     float eps = 0.016 * (1.0 + dist * 0.22);
-    float hC = soilHeight(vWorld);
-    float hX = soilHeight(vWorld + vec3(eps, 0.0, 0.0));
-    float hZ = soilHeight(vWorld + vec3(0.0, 0.0, eps));
+    float hC = soilHeight(vLocal);
+    float hX = soilHeight(vLocal + vec3(eps, 0.0, 0.0));
+    float hZ = soilHeight(vLocal + vec3(0.0, 0.0, eps));
     vec3 grad = vec3((hX - hC) / eps, 0.0, (hZ - hC) / eps);
     /* Flatten normal where water is pooling, heighten on rough soil crumbs */
     float bumpWeight = (1.0 - waterMask * 0.9) * detailFactor * 0.42;
@@ -154,16 +143,16 @@ void main() {
   vec3 algaeFlora     = vec3(0.10, 0.15, 0.08);   // subtle living organic crust
 
   /* Multi-scale soil noise components */
-  float nMacro = fbm(vec3(vWorld.x * 0.45, 0.0, vWorld.z * 0.45));
-  float nMid   = snoise(vec3(vWorld.x * 2.8, 1.2, vWorld.z * 2.8)) * 0.5 + 0.5;
-  float nClod  = snoise(vec3(vWorld.x * 9.5, 0.7, vWorld.z * 9.5)) * 0.5 + 0.5;
-  float nFine  = snoise(vec3(vWorld.x * 32.0, 3.1, vWorld.z * 32.0)) * 0.5 + 0.5;
-  float nMicro = snoise(vec3(vWorld.x * 82.0, 5.7, vWorld.z * 82.0)) * 0.5 + 0.5;
+  float nMacro = fbm(vec3(vLocal.x * 0.45, 0.0, vLocal.z * 0.45));
+  float nMid   = snoise(vec3(vLocal.x * 2.8, 1.2, vLocal.z * 2.8)) * 0.5 + 0.5;
+  float nClod  = snoise(vec3(vLocal.x * 9.5, 0.7, vLocal.z * 9.5)) * 0.5 + 0.5;
+  float nFine  = snoise(vec3(vLocal.x * 32.0, 3.1, vLocal.z * 32.0)) * 0.5 + 0.5;
+  float nMicro = snoise(vec3(vLocal.x * 82.0, 5.7, vLocal.z * 82.0)) * 0.5 + 0.5;
 
   /* Cellular aggregate texture for realistic soil granules & crumbs */
-  vec3 cell1 = soilCellular(vWorld.xz * 16.0);
-  vec3 cell2 = soilCellular(vWorld.xz * 48.0);
-  vec3 cell3 = soilCellular(vWorld.xz * 110.0);
+  vec3 cell1 = soilCellular(vLocal.xz * 16.0);
+  vec3 cell2 = soilCellular(vLocal.xz * 48.0);
+  vec3 cell3 = soilCellular(vLocal.xz * 110.0);
   float particleCrumb = smoothstep(0.08, 0.45, cell1.y - cell1.x);
   float microParticle = smoothstep(0.05, 0.40, cell2.y - cell2.x);
   float nanoGrain     = smoothstep(0.04, 0.35, cell3.y - cell3.x);
@@ -178,7 +167,7 @@ void main() {
   base += vec3(grainVar * 0.05, grainVar * 0.038, grainVar * 0.02);
 
   /* Micro-cracks in dried soil ridges between wet channels */
-  float crackNoise = abs(snoise(vec3(vWorld.x * 24.0, 0.0, vWorld.z * 24.0)));
+  float crackNoise = abs(snoise(vec3(vLocal.x * 24.0, 0.0, vLocal.z * 24.0)));
   float cracks = smoothstep(0.02, 0.08, crackNoise) * (1.0 - wetTransition) * closeDetail;
   base = mix(organicHumus, base, 0.75 + 0.25 * cracks);
 
@@ -187,7 +176,7 @@ void main() {
   base = mix(base, mineralQuartz, sandSpecks * 0.65);
 
   /* Organic humus flecks */
-  float humusSpecks = smoothstep(0.76, 0.96, snoise(vWorld * 58.0)) * closeDetail;
+  float humusSpecks = smoothstep(0.76, 0.96, snoise(vLocal * 58.0)) * closeDetail;
   base = mix(base, organicHumus, humusSpecks * 0.78);
 
   /* Saturated wet mud in depressions and moisture margins */
@@ -205,7 +194,7 @@ void main() {
   /* ── Soft Directional Plant Shadows on Flooded Soil ── */
   /* Hero plant cast shadow offset along the projected sun ray */
   vec2 sunShadowOffset = -uSunDir.xz * 0.08;
-  vec2 shadowCoord = vWorld.xz + sunShadowOffset;
+  vec2 shadowCoord = vLocal.xz + sunShadowOffset;
   float heroDist = length(shadowCoord);
   float heroShadow = 1.0 - exp(-heroDist * heroDist * 2.8) * 0.52;
 
@@ -222,7 +211,7 @@ void main() {
     /* Halfway vector for specular highlights */
     vec3 H = normalize(L + V);
     float ndh = max(dot(N, H), 0.0);
-    float ndv = max(dot(N, V), 0.0);
+    float ndv = clamp(dot(N, V), 0.0, 1.0);
     float fres = pow(1.0 - ndv, 4.0);
 
     /* 1. Water pools: sky reflection and sun specular */
@@ -260,7 +249,15 @@ void main() {
   /* Distance fog with soft atmospheric blending */
   col = applyFog(col);
 
-  gl_FragColor = vec4(mix(field, col, soil), 1.0);
+  if (!under) {
+    // Soft contact shade and a low, cool sheen between planted hills.
+    float rim = smoothstep(0.2, 2.4, length(vLocal.xz));
+    float gloss = smoothstep(0.34, 0.69, waterRaw) * pow(1.0 - clamp(dot(V, N), 0.0, 1.0), 2.0);
+    col = col * mix(0.42, 0.15, rim) + vec3(0.018, 0.028, 0.021) * (0.24 + 0.7 * gloss);
+    col *= 1.0 - 0.75 * vContact;
+    col = mix(col, vec3(0.006, 0.009, 0.006), smoothstep(2.0, 9.0, vFogDepth));
+  }
+  gl_FragColor = vec4(col, 1.0);
 }
 `;
 

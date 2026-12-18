@@ -31,7 +31,7 @@ function kernelExposure(centers) {
     });
 }
 
-export function buildPanicle({ origin, tangent, heading, radius, scale, radial, seed, branches }) {
+export function buildPanicle({ origin, tangent, heading, radius, scale, radial, seed, branches, field }) {
     const rng = makeRng(seed);
     const forward = new THREE.Vector3(Math.cos(heading), 0, Math.sin(heading));
     const side = new THREE.Vector3(-forward.z, 0, forward.x);
@@ -41,7 +41,7 @@ export function buildPanicle({ origin, tangent, heading, radius, scale, radial, 
     const rand = [];
     const centers = [];
     // Give the thin branchlets a visible silhouette at low pixel densities.
-    const thickness = radial <= 5 ? 1.6 : 1.08;
+    const thickness = field ? 2.3 : radial <= 5 ? 1.6 : 1.08;
 
     function offset(p, along, rise, lateral = 0) {
         return p.clone().addScaledVector(forward, along * scale)
@@ -68,7 +68,7 @@ export function buildPanicle({ origin, tangent, heading, radius, scale, radial, 
         origin.clone().addScaledVector(tangent, 0.39 * scale),
         offset(origin, bow * 0.83, 0.33, drift),
         offset(origin, bow, -0.08 - 0.07 * rng(), drift * 1.5),
-    ), 28, radial, radius, 0.0011, 1);
+    ), field ? 9 : 28, radial, radius, 0.0011, field ? 1.45 : 1);
 
     const q = new THREE.Quaternion();
     const spin = new THREE.Quaternion();
@@ -83,13 +83,15 @@ export function buildPanicle({ origin, tangent, heading, radius, scale, radial, 
         const splay = sign * (0.36 + 0.36 * rng());
         const length = (0.037 + 0.012 * rng()) * (0.77 + 0.23 * scale);
         dir.addScaledVector(branchSide, splay).addScaledVector(up, -0.32).normalize();
-        const end = start.clone().addScaledVector(dir, length * (sign ? 0.36 : 0.17));
-        addTube(new THREE.LineCurve3(start, end), 1, 3, 0.001, 0.00072);
+        // The field grains attach directly to the branch and include the
+        // short pedicel in their length, saving one tube per kernel.
+        const end = field ? start : start.clone().addScaledVector(dir, length * (sign ? 0.36 : 0.17));
+        if (!field) addTube(new THREE.LineCurve3(start, end), 1, 3, 0.001, 0.00072);
 
         dir.addScaledVector(up, -0.32 - 0.3 * rng()).normalize();
         q.setFromUnitVectors(up, dir).multiply(spin.setFromAxisAngle(up, rng() * Math.PI));
-        const girth = length * (radial <= 5 ? 1.18 : 1);
-        size.set(girth, length, girth);
+        const girth = length * (field ? 1.85 : radial <= 5 ? 1.18 : 1);
+        size.set(girth, field ? 1.48 * length : length, girth);
         centers.push(end.clone().addScaledVector(dir, length * 0.5));
         matrix.compose(end, q, size).toArray(matrices, matrices.length);
         rand.push(rng());
@@ -111,16 +113,16 @@ export function buildPanicle({ origin, tangent, heading, radius, scale, radial, 
             offset(p, 0.031, 0, span * 0.52).addScaledVector(dir, 0.082 * scale),
             offset(p, reach * 0.92, -drop * 0.28, span * 0.94),
             offset(p, reach, -drop, span),
-        ), 10, 4, 0.0024 * scale, 0.00095);
+        ), field ? 4 : 10, field ? 3 : 4, 0.0024 * scale, 0.00095);
 
-        const count = Math.round(7 - 2 * f + rng());
+        const count = field ? field.kernels : Math.round(7 - 2 * f + rng());
         for (let j = 0; j < count; j++) {
             // Pin the final sample to the tip to avoid roundoff beyond the curve.
             const u = j === count - 1 ? 1 : 0.23 + 0.77 * j / (count - 1);
             grain(branch, u, j === count - 1 ? 0 : j % 2 ? 1 : -1, angle * 0.73);
         }
 
-        const forks = f < 0.46 ? 2 : f < 0.8 ? 1 : 0;
+        const forks = field ? 0 : f < 0.46 ? 2 : f < 0.8 ? 1 : 0;
         for (let j = 0; j < forks; j++) {
             const sign = j ? 1 : -1;
             const start = branch.getPointAt(0.2 + 0.24 * j);

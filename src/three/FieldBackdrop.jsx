@@ -1,55 +1,80 @@
 import { useMemo, useEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import fieldUrl from '../assets/paddy-field.webp'
-import { buildGroundPlane } from './geometry/field'
-import { fieldU, makeGroundMaterial } from './materials'
-import { smoothstep } from '../lib/math'
+import { buildField } from './geometry/field'
+import { makeFieldMaterial, makeGroundMaterial } from './materials'
 import { scroll } from '../lib/scroll'
 
-/**
- * Sky and ground use the same screen-space crop of the field. Only the near
- * soil becomes three-dimensional as we descend past the base of the plant.
- */
-export default function FieldBackdrop({ profile }) {
-  const groundRef = useRef()
-  const ground = useMemo(
-    () => buildGroundPlane({ radius: 32, divisions: profile.tier === 'low' ? 56 : 80 }),
-    [profile]
-  )
-  const material = useMemo(() => makeGroundMaterial(), [])
-
-  useEffect(() => {
-    const texture = new THREE.TextureLoader().load(fieldUrl)
-    texture.colorSpace = THREE.SRGBColorSpace
-    fieldU.uField.value = texture
-    return () => {
-      fieldU.uField.value = null
-      fieldU.uFieldUv.value.set(0, 0, 0, 0)
-      texture.dispose()
-    }
-  }, [])
-
-  useEffect(() => () => {
-    ground.dispose()
-    material.dispose()
-  }, [ground, material])
-
-  useFrame(({ gl }) => {
-    groundRef.current.visible = scroll.p < 0.88
-    const image = fieldU.uField.value?.image
-    if (!image) return
-
-    // Equivalent to background-size: cover, in drawing-buffer pixels.
-    const { width, height } = gl.domElement
-    const scale = Math.max(width / image.width, height / image.height)
-    if (!scale) return
-    const x = 1 / (image.width * scale)
-    const y = 1 / (image.height * scale)
-    // The left cluster keeps two drooping panicles in the portrait crop.
-    const anchor = 0.115 + 0.385 * smoothstep(0.5, 1.1, width / height)
-    fieldU.uFieldUv.value.set(x, y, (1 - width * x) * anchor, (1 - height * y) / 2)
+// Submit only visible hills. Cull the ones directly behind the lens or in the
+// narrow camera corridor, so the viewer never passes through an upright stem.
+function makeField(profile) {
+  const { ground, batches } = buildField(profile)
+  const soil = makeGroundMaterial()
+  const rice = makeFieldMaterial()
+  const rows = batches.map(({ geometry, plants }) => {
+    const mesh = new THREE.InstancedMesh(geometry, rice, plants.length)
+    const tint = new THREE.InstancedBufferAttribute(new Float32Array(plants.length), 1)
+    geometry.setAttribute('aTint', tint)
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+    tint.setUsage(THREE.DynamicDrawUsage)
+    mesh.frustumCulled = false
+    return { mesh, plants, tint }
   })
+  const cameraLocal = new THREE.Vector3()
+  const vp = new THREE.Matrix4()
+  const frustum = new THREE.Frustum()
 
-  return <mesh ref={groundRef} geometry={ground} material={material} />
+  function update(camera, group) {
+    group.updateWorldMatrix(true, false)
+    camera.updateMatrixWorld()
+    cameraLocal.copy(camera.position).applyMatrix4(vp.copy(group.matrixWorld).invert())
+    vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(group.matrixWorld)
+    frustum.setFromProjectionMatrix(vp)
+    const { x, y, z } = cameraLocal
+    const radius = Math.hypot(x, z)
+    for (const { mesh, plants, tint } of rows) {
+      mesh.visible = y > -0.08
+      if (!mesh.visible) continue
+      let n = 0
+      for (const plant of plants) {
+        const p = plant.center
+        if (x * p.x + z * p.z > 0.63 * radius * plant.r) continue
+        if (!frustum.intersectsBox(plant.bounds)) continue
+        mesh.setMatrixAt(n, plant.matrix)
+        tint.setX(n, plant.tint)
+        n++
+      }
+      mesh.count = n
+      mesh.instanceMatrix.needsUpdate = true
+      tint.needsUpdate = true
+    }
+  }
+
+  function dispose() {
+    for (const { mesh } of rows) {
+      mesh.dispose()
+      mesh.geometry.dispose()
+    }
+    ground.dispose()
+    soil.dispose()
+    rice.dispose()
+  }
+  return { ground, soil, rows, update, dispose }
+}
+
+// A child of the plant space, sharing the crown's origin, yaw and scale.
+export default function FieldBackdrop({ profile }) {
+  const field = useMemo(() => makeField(profile), [profile])
+  const group = useRef()
+  useEffect(() => field.dispose, [field])
+  useFrame(({ camera }) => {
+    group.current.visible = scroll.p < 0.88
+    if (group.current.visible) field.update(camera, group.current)
+  })
+  return (
+    <group ref={group}>
+      <mesh geometry={field.ground} material={field.soil} />
+      {field.rows.map(({ mesh }) => <primitive key={mesh.uuid} object={mesh} />)}
+    </group>
+  )
 }

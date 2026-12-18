@@ -76,6 +76,7 @@ export default function PaddyPlant({ profile, children }) {
     [built, mats, spikelets]
   )
 
+  // Transform the shared space before the field checks camera visibility.
   useFrame(() => {
     const p = scroll.p
     const g = space.current
@@ -93,7 +94,7 @@ export default function PaddyPlant({ profile, children }) {
 
     /* sap pulses climb the culm exactly while the uptake chapter is on screen */
     mats.culm.uniforms.uFlow.value = fadeWindow(p, 0.54, 0.74, 0.06, 0.06) * 0.55
-  })
+  }, -1)
 
   return (
     <group ref={space}>
