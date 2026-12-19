@@ -51,8 +51,8 @@ export default function PaddyPlant({ profile, children }) {
 
   const spikelets = useMemo(() => {
     const geo = buildGrainGeometry({
-      segments: profile.tier === 'low' ? 6 : 9,
-      rings: profile.tier === 'low' ? 7 : 10,
+      segments: profile.tier === 'low' ? 8 : 14,
+      rings: profile.tier === 'low' ? 10 : 16,
     })
     return instanced(geo, mats.spikelet, built.grains.instanceMatrix, built.grains.count, {
       aInstRand: built.grains.rand,
@@ -61,9 +61,10 @@ export default function PaddyPlant({ profile, children }) {
   }, [built, mats, profile])
 
   useEffect(() => {
+    space.current.userData.anchors = built.anchors
     setSpace('plant', space.current)
     return () => setSpace('plant', null)
-  }, [])
+  }, [built])
 
   useEffect(
     () => () => {

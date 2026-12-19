@@ -8,7 +8,7 @@ import { smoothstep } from "../../lib/math";
  * the stem, then opens into two slightly cupped sides with a narrow midrib.
  */
 export function buildRiceBlade({
-    origin, angle, length, width, pitch, bend, twist, phase, age, segments, simple = false,
+    origin, angle, length, width, pitch, bend, twist, phase, age, segments, simple = false, spine = null, roll = 0,
 }) {
     const positions = [];
     const uvs = [];
@@ -21,7 +21,21 @@ export function buildRiceBlade({
     const face = new THREE.Vector3();
     const point = new THREE.Vector3();
 
+    // Transport the width axis down the curved blade, including drooping
+    // tips where a world-up cross product would flip the leaf over.
+    const frame = new THREE.Vector3(Math.cos(roll), 0, Math.sin(roll));
+    const turn = new THREE.Quaternion();
+    const prior = new THREE.Vector3();
     function tangent(t) {
+        if (spine) {
+            spine.getPointAt(t, center);
+            spine.getTangentAt(t, axis);
+            if (t === 0) frame.projectOnPlane(axis).normalize();
+            else frame.applyQuaternion(turn.setFromUnitVectors(prior, axis));
+            prior.copy(axis);
+            across.copy(frame);
+            return;
+        }
         const tilt = pitch + bend * (0.4 * t + 0.6 * t * t);
         const yaw = angle + 0.15 * t * Math.sin(phase + t * 4);
         const horizontal = Math.sin(tilt);
@@ -31,7 +45,7 @@ export function buildRiceBlade({
 
     for (let i = 0; i <= segments; i++) {
         const t = i / segments;
-        if (i > 0) {
+        if (i > 0 && !spine) {
             tangent((i - 0.5) / segments);
             center.addScaledVector(axis, length / segments);
         }
@@ -40,7 +54,9 @@ export function buildRiceBlade({
         face.crossVectors(across, axis);
 
         const open = smoothstep(0, 0.16, t);
-        const taper = (1 - 0.14 * t) * (1 - Math.pow(t, 3.2));
+        const taper = spine
+            ? Math.pow(Math.max(0, 1 - Math.pow(t, 2.6)), 0.88)
+            : (1 - 0.14 * t) * (1 - Math.pow(t, 3.2));
         const w = width * (0.53 + 0.47 * open) * Math.max(0.003, taper);
         const fold = 0.16 + 0.5 * (1 - open) + 0.08 * Math.sin(phase + t * 5);
         for (let j = 0; j < cols; j++) {

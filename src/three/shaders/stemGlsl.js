@@ -110,7 +110,10 @@ void main() {
 
   /* Weak, warm, cloud-filtered direct sunlight */
   vec3 directSun = uSunColor * (uSunI * directLightTerm * 1.05);
-  vec3 col = base * (ambientTotal + directSun);
+  // Give the slender culm and rachis the same soft front key as the blades.
+  float facing = max(0.0, dot(N, normalize(vec3(-0.48, 0.64, 0.62))));
+  float key = (0.24 + 0.56 * facing) * (1.0 - uDepth);
+  vec3 col = base * (ambientTotal + directSun + key * soilContactAO);
 
   float fres = pow(1.0 - max(dot(N, V), 0.0), 3.2);
   col += base * subsurfaceLight(N, V, fres) * 0.25;

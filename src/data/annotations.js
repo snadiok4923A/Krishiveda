@@ -6,7 +6,7 @@ import { NUTRIENTS } from './story'
  * group  — which 3D space the anchor lives in:
  *          'plant' (rotates with the hero plant), 'world' (absolute),
  *          'dna' / 'grain' (rotate with their object)
- * local  — anchor position inside that space
+ * local  — fixed anchor position, or resolved from the plant geometry by id
  * win    — [start, end] on the master timeline
  * side   — which way the leader line runs
  */
@@ -14,34 +14,34 @@ import { NUTRIENTS } from './story'
 export const CALLOUTS = [
   /* ---------- 3. growth stages, attached to the plant ---------- */
   {
-    id: 'germination', group: 'plant', local: [0.07, 0.115, 0.07], accent: 'lime', side: 'right',
+    id: 'germination', group: 'plant', accent: 'lime', side: 'right',
     code: 'Stage 01', label: 'Germination', meta: 'Day 0 — 10',
     text: 'Seed awakens. The first biological signal begins.',
     win: [0.095, 0.158], lead: [58, -46],
   },
   {
-    id: 'tillering', group: 'plant', local: [-0.19, 0.66, 0.1], accent: 'lime', side: 'left',
+    id: 'tillering', group: 'plant', accent: 'lime', side: 'left',
     code: 'Stage 02', label: 'Tillering', meta: 'Day 20 — 45',
     text: 'New shoots develop and establish plant strength.',
     win: [0.148, 0.208], lead: [62, -40],
   },
   {
-    id: 'heading', group: 'plant', local: [0.15, 1.64, -0.06], accent: 'lime', side: 'right',
+    id: 'heading', group: 'plant', closeup: true, accent: 'lime', side: 'right',
     code: 'Stage 03', label: 'Heading', meta: 'Day 60 — 75',
     text: 'The panicle emerges — yield potential begins to reveal itself.',
-    win: [0.198, 0.252], lead: [70, -44],
+    win: [0.198, 0.252], lead: [154, -46],
   },
   {
-    id: 'flowering', group: 'plant', local: [0.11, 2.24, 0.06], accent: 'bone', side: 'left',
+    id: 'flowering', group: 'plant', closeup: true, accent: 'bone', side: 'left',
     code: 'Stage 04', label: 'Flowering', meta: 'Day 75 — 85',
     text: 'Pollination becomes the critical transition.',
     win: [0.238, 0.284], lead: [64, 42],
   },
   {
-    id: 'maturity', group: 'plant', local: [-0.08, 2.44, 0.02], accent: 'amber', side: 'right',
+    id: 'maturity', group: 'plant', closeup: true, accent: 'amber', side: 'right',
     code: 'Stage 05', label: 'Maturity', meta: 'Day 100 — 120',
     text: 'Grain fills, hardens and prepares for harvest.',
-    win: [0.272, 0.322], lead: [66, 38],
+    win: [0.272, 0.322], lead: [92, 38],
   },
 
   /* ---------- 4. the plant as a system ---------- */

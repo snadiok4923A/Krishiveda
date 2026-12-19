@@ -122,6 +122,14 @@ export default function Callouts() {
           tx = pos.tx
           lx = pos.x
           ly = pos.y
+        } else if (c.closeup && view.w / view.h < 0.75) {
+          // During the portrait panicle close-up the clear space is above the grains.
+          const margin = 0.06 * view.w
+          lx = dir < 0 ? margin : view.w - margin - lw
+          tx = lx + (dir < 0 ? 0.8 : 0.2) * lw
+          ex = tx - dir * margin
+          ey = view.h * 0.255
+          ly = ey - lh - 8
         } else {
           const dx = Math.abs(c.lead[0]) * view.s
           const dy = c.lead[1] * view.s

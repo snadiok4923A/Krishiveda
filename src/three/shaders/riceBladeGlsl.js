@@ -65,35 +65,32 @@ void main() {
   float mottling = snoise(vec3(vBlade * vec2(4.0, 8.0), tint));
   float edge = smoothstep(0.86, 1.0, side);
 
-  vec3 deep = vec3(0.026, 0.144, 0.030);
-  vec3 lime = vec3(0.221, 0.463, 0.058);
-  float chlorophyll = clamp(0.13 + 0.41*t + 0.21*tint + 0.28*age, 0.0, 1.0);
-  vec3 tissue = mix(deep, lime, chlorophyll);
-  tissue *= 1.0 + 0.048*veins + 0.025*fibres + 0.09*mottling;
-  tissue = mix(tissue, vec3(0.52, 0.67, 0.165), 0.43*midrib + 0.26*edge);
-  float senescence = age * (0.3 + 0.7*uMature);
-  float dry = smoothstep(0.99 - 0.19*senescence + tint*0.016, 1.02, t);
-  tissue = mix(tissue, vec3(0.59, 0.354, 0.079), dry + 0.07*senescence*(1.0 - dry));
+  // A pale, translucent flag leaf has a darker folded sheath and a
+  // partially dry margin. Keep the fibres in blade space as it twists.
+  float pale = clamp(0.12 + 0.44*t + 0.16*tint + 0.22*age, 0.0, 1.0);
+  vec3 tissue = mix(vec3(0.22, 0.30, 0.121), vec3(0.67, 0.73, 0.421), pale);
+  float vein = 0.058*veins + 0.022*fibres + 0.048*mottling;
+  tissue *= 1.0 + vein + 0.055 * vBlade.x;
+  tissue = mix(tissue, vec3(0.80, 0.83, 0.48), 0.34*midrib + 0.18*edge);
+  float dry = age * (0.46 + 0.54*uMature);
+  float tip = smoothstep(0.988 - 0.13*dry + tint*0.015, 1.0, t);
+  tissue = mix(tissue, vec3(0.69, 0.49, 0.20), tip + 0.14*dry*(1.0 - tip));
 
-  float exposure = mix(0.40, 1.0, vExposure);
-  float collar = 0.45 + 0.55*smoothstep(0.0, 0.24, t);
-  float shade = exposure * collar;
-  // Diffuse occlusion inside the clump, strongest on older basal leaves.
-  shade *= mix(0.55, 1.0, smoothstep(0.06, 0.44, length(vWorld.xz)));
-  shade = mix(shade, exposure * collar, smoothstep(1.0, 1.9, vWorld.y));
-  float wrap = clamp((light + 0.3) / 1.3, 0.0, 1.0);
-  vec3 sky = vec3(0.21, 0.255, 0.225) + uSkyColor * 2.4;
-  vec3 sun = uSunColor * uSunI;
-  vec3 col = tissue * (sky + sun * (1.65*wrap + 0.12));
-  // Thin tissue transmits a warm green from the back. The central vein is denser.
-  col += tissue * vec3(1.16, 1.0, 0.34) * sun * max(-light, 0.0) * (1.0 - 0.63*midrib);
+  float collar = 0.57 + 0.43*smoothstep(0.0, 0.21, t);
+  float shade = mix(0.32, 1.0, vExposure) * collar;
+  float crowd = smoothstep(0.025, 0.31, length(vWorld.xz));
+  shade *= mix(0.53 + 0.47*crowd, 1.0, smoothstep(0.85, 1.93, vWorld.y));
+  // Soft bounced light on the facing plane, with the sun passing through
+  // the thin margins. The denser midrib transmits less of the backlight.
+  vec3 key = normalize(vec3(-0.48, 0.64, 0.62));
+  float wrap = clamp(0.38 + 0.62 * dot(N, key), 0.0, 1.0);
+  float sun = max(light, 0.0) + 0.85*max(-light, 0.0)*(1.0-0.68*midrib);
+  vec3 col = tissue * (vec3(0.35, 0.36, 0.32) + 0.55*wrap
+    + uSunColor * uSunI * sun * vec3(1.15, 0.98, 0.73));
   float grazing = pow(1.0 - clamp(dot(N,V), 0.0, 1.0), 3.0);
-  float spec = pow(max(0.0, dot(N, normalize(L+V))), 28.0);
-  col += (0.095*spec + 0.028*grazing) * vec3(0.95, 1.0, 0.76);
-  // Diffused key light along the main leaves against the shaded canopy.
-  col += tissue * vec3(0.25, 0.21, 0.17) + vec3(0.046, 0.054, 0.018) * (edge + midrib);
-  col = mix(col, vec3(1.0, 1.02, 0.81) * dot(col, vec3(0.30, 0.64, 0.06)), 0.29);
-  col *= shade * (1.0 - 0.66*uDepth);
+  float wax = pow(max(0.0, dot(N, normalize(key+V))), 20.0);
+  col += (0.088*wax + 0.030*grazing + 0.025*edge) * vec3(0.99, 1.0, 0.80);
+  col *= shade * (1.0 - 0.77*uDepth);
   gl_FragColor = vec4(applyFog(mix(uFogColor, col, uFade)), 1.0);
 }
 `;

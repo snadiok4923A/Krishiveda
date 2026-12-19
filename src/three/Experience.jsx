@@ -106,7 +106,7 @@ function Post({ profile, degraded }) {
             : THREE.MathUtils.smoothstep(camera.position.y, 0, 0.46);
     });
     return (
-        <EffectComposer multisampling={0} enableNormalPass={false}>
+        <EffectComposer multisampling={degraded ? 0 : profile.tier === "low" ? 2 : 4} enableNormalPass={false}>
             <primitive object={focus} />
             {bloom ? (
                 <Bloom

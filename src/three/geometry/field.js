@@ -3,7 +3,7 @@ import { makeRng } from '../../lib/math'
 import { buildPaddyPlant } from './plant'
 import { mergeGeometries, addConstAttribute } from './tube'
 
-// Each level shares the main plant's culm, blade and weighted panicle curves.
+// Field clumps have their own lighter shoots and panicle curves.
 // Use a pointed, six-vertex hull once individual ridges are subpixel.
 function hullGeometry() {
   const g = new THREE.BufferGeometry()

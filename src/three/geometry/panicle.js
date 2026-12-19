@@ -8,12 +8,31 @@ export function buildGrainGeometry({ segments = 10, rings = 14 } = {}) {
     const points = [];
     for (let i = 0; i <= rings; i++) {
         const t = i / rings;
-        const body = Math.sin(Math.PI * Math.pow(t, 0.88));
-        const r = 0.168 * Math.pow(Math.max(body, 0), 0.56) * (1.1 - 0.23 * t);
+        const body = Math.sin(Math.PI * Math.pow(t, 0.95));
+        const r = 0.174 * Math.pow(Math.max(body, 0), 0.68) * (1.14 - 0.34 * t);
         points.push(new THREE.Vector2(r + 0.022 * (1 - t) + 0.001, t));
     }
     const g = new THREE.LatheGeometry(points, segments);
-    g.scale(1, 1, 0.72);
+    // A lemma and palea meet around a slightly curved, flattened grain.
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+        const t = pos.getY(i);
+        const x = pos.getX(i);
+        const z = pos.getZ(i);
+        const hull = 1 + 0.042 * Math.cos(6 * Math.atan2(z, x));
+        pos.setXYZ(i, x * hull + 0.026 * Math.sin(t * Math.PI) - 0.052 * t ** 4,
+            t, z * hull * 0.76);
+    }
+    g.computeVertexNormals();
+    // Smooth the duplicated UV seam on the lathe.
+    const n = g.attributes.normal;
+    const a = new THREE.Vector3(), b = new THREE.Vector3();
+    for (let j = 0; j <= rings; j++) {
+        const k = segments * (rings + 1) + j;
+        a.fromBufferAttribute(n, j).add(b.fromBufferAttribute(n, k)).normalize();
+        n.setXYZ(j, a.x, a.y, a.z);
+        n.setXYZ(k, a.x, a.y, a.z);
+    }
     return g;
 }
 
