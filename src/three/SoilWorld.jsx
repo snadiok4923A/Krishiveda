@@ -126,7 +126,7 @@ export default function SoilWorld({ profile }) {
     motes.mat.uniforms.uOpacity.value = 0.42 * soilVis * (0.5 + 0.5 * dens)
     motes.object.visible = soilVis > 0.01
 
-    const life = envState.bio * smootherstep(0.887, 0.945, p) * 0.8
+    const life = envState.bio * smootherstep(0.86, 0.89, p) * (1 - smootherstep(0.898, 0.922, p)) * 0.45
     micro.mat.uniforms.uOpacity.value = 0.4 * life
     micro.object.visible = life > 0.015
   })

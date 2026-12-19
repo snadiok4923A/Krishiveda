@@ -70,7 +70,7 @@ function buildBristles({ length, count = 130, seed = 9 }) {
     const y = (t - 0.5) * length
     const x = base * Math.cos(a)
     const z = base * Math.sin(a) * 0.74
-    const len = length * (0.03 + rng() * 0.07)
+    const len = length * (0.008 + rng() * 0.018)
     pos[w++] = x; pos[w++] = y; pos[w++] = z
     pos[w++] = x + Math.cos(a) * len * 0.5
     pos[w++] = y + len * (0.8 + rng() * 0.5)
@@ -90,25 +90,25 @@ function buildBristles({ length, count = 130, seed = 9 }) {
  */
 export function buildRiceGrain({ length = 0.5, quality = 'high' } = {}) {
   const hi = quality === 'high'
-  const segments = hi ? 48 : 30
-  const rings = hi ? 28 : 18
+  const segments = hi ? 100 : 64
+  const rings = hi ? 64 : 42
 
   const hull = buildGrainLayer({ length, widthScale: 1, rings, segments, ridge: 0.045, nerves: 8 })
   const bran = buildGrainLayer({ length, widthScale: 0.9, rings: rings - 6, segments: segments - 8, ridge: 0.012, nerves: 5 })
   const endosperm = buildGrainLayer({ length, widthScale: 0.79, rings: rings - 8, segments: segments - 10, ridge: 0 })
 
-  const germ = new THREE.SphereGeometry(0.055 * length, hi ? 16 : 10, hi ? 12 : 8)
+  const germ = new THREE.SphereGeometry(0.055 * length, hi ? 36 : 24, hi ? 28 : 16)
   germ.scale(1, 1.55, 0.78)
   germ.translate(0.012 * length, -0.335 * length, 0)
 
   const awn = buildTaperedTube(
     curveFrom([
       [0, 0.49 * length, 0],
-      [0.012 * length, 0.63 * length, 0.004 * length],
-      [0.03 * length, 0.76 * length, 0.01 * length],
-      [0.062 * length, 0.86 * length, 0.016 * length],
+      [0.003 * length, 0.536 * length, 0.002 * length],
+      [0.011 * length, 0.581 * length, 0.006 * length],
+      [0.026 * length, 0.633 * length, 0.01 * length],
     ]),
-    { samples: 12, radial: 5, radius: (t) => 0.0055 * length * (1 - 0.85 * t) + 0.0004 }
+    { samples: 12, radial: 5, radius: (t) => 0.006 * length * (1 - 0.985 * t) }
   )
 
   return { hull, bran, endosperm, germ, awn, bristles: buildBristles({ length, count: hi ? 150 : 70 }), length }

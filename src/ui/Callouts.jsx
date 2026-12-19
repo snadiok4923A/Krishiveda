@@ -115,7 +115,29 @@ export default function Callouts() {
         const lw = cell.w || 200
         const lh = cell.h || 40
         let ex, ey, tx, lx, ly
-        if (c.nutrient) {
+        if (c.group === 'grain') {
+          // Stable per-side rows keep the type clear of the name and button.
+          // Only the endpoints follow the rotating section.
+          const upper = c.id === 'hull' || c.id === 'endosperm'
+          const narrow = view.w / view.h < 0.9
+          const radius = Math.min(view.w / 2 - lw - Math.max(14, view.w * 0.06),
+            Math.min(0.26 * view.w, 0.52 * view.h))
+          tx = view.w / 2 + dir * radius
+          ey = view.h * (upper ? (narrow ? 0.215 : 0.24) : (narrow ? 0.703 : 0.68))
+          ex = ax + (tx - ax) * 0.56
+          lx = dir > 0 ? tx + 9 : tx - 9 - lw
+          ly = ey - lh / 2
+        } else if (c.group === 'dna') {
+          // Keep a clear rail on each side of the helix, below portrait copy.
+          const portrait = view.w / view.h < 0.9
+          const inset = view.w * (portrait ? 0.08 : 0.065)
+          tx = dir < 0 ? Math.max(lw + inset, view.w * (portrait ? 0.26 : 0.447))
+            : Math.min(view.w - lw - inset, view.w * (portrait ? 0.74 : 0.81))
+          ey = view.h * (portrait ? 0.42 + 0.18 * c.row : 0.21 + 0.28 * c.row)
+          ex = ax + (tx - ax) * 0.54
+          lx = dir > 0 ? tx + 7 : tx - 7 - lw
+          ly = ey - lh / 2
+        } else if (c.nutrient) {
           const pos = nutrientLeader(c, view, ax, ay, lw, lh)
           ex = pos.ex
           ey = pos.ey
@@ -185,7 +207,7 @@ export default function Callouts() {
         {CALLOUTS.map((c, i) => (
           <g
             key={c.id}
-            className={c.nutrient ? 'co-g co-g--uptake' : 'co-g'}
+            className={`co-g co-g--${c.nutrient ? 'uptake' : c.group}`}
             data-accent={c.accent}
             style={{ opacity: 0, visibility: 'hidden' }}
             ref={put(i, 'g')}
@@ -201,7 +223,7 @@ export default function Callouts() {
       {CALLOUTS.map((c, i) => (
         <div
           key={c.id}
-          className={`co${c.variant === 'node' ? ' co--node' : ''}${c.nutrient ? ' co--uptake' : ''}`}
+          className={`co${c.variant === 'node' ? ' co--node' : ''} co--${c.nutrient ? 'uptake' : c.group}`}
           data-side={c.side}
           data-accent={c.accent}
           style={{ visibility: 'hidden' }}

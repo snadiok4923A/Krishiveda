@@ -249,3 +249,21 @@
   }
   .block[data-scene="roots"] { left: auto; right: 7vw; }
 }
+
+/* The enlarged seed fills the middle of portrait screens during pullback. */
+@media (max-aspect-ratio: 1/1), (max-width: 740px) {
+  .block[data-scene="grain"] {
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%) rotate(180deg);
+    writing-mode: vertical-rl;
+  }
+  .block[data-scene="grain"] .block__kicker,
+  .block[data-scene="grain"] .block__sub { display: none; }
+  .block[data-scene="grain"] .block__title {
+    margin: 0;
+    font-size: 14px;
+    letter-spacing: 0.16em;
+    white-space: nowrap;
+  }
+}

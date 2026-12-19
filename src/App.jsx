@@ -25,7 +25,7 @@ function Fallback() {
         <h1>KRISHIVEDA</h1>
         <p>The digital doctor for every crop</p>
         <a className="cta__btn" href={PLATFORM_URL}>
-          <span>Explore Krishiveda</span>
+          <span>Explore Now</span>
           <svg width="24" height="8" viewBox="0 0 24 8" fill="none" aria-hidden="true">
             <path
               d="M0 4h21M17.4 0.6 21 4l-3.6 3.4"

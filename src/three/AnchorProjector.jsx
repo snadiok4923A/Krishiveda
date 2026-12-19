@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { CALLOUTS } from '../data/annotations'
 import { anchorSpaces, anchorScreen } from '../lib/anchors'
+import { rigState } from './CameraRig'
 import { fadeWindow, smoothstep } from '../lib/math'
 import { scroll } from '../lib/scroll'
 
@@ -21,15 +22,13 @@ export default function AnchorProjector({ roots }) {
     () => ({
       v: new THREE.Vector3(),
       mv: new THREE.Vector3(),
-      cam: new THREE.Vector3(),
-      inv: new THREE.Matrix4(),
     }),
     []
   )
 
   useFrame(({ camera, size }) => {
     const p = scroll.p
-    const { v, mv, cam, inv } = scratch
+    const { v, mv } = scratch
     const w = size.width
     const h = size.height
     const compact = w <= 900 || w / h <= 1.2
@@ -45,10 +44,11 @@ export default function AnchorProjector({ roots }) {
         anchorScreen.set(c.id, e)
       }
       const start = c.nutrient && compact ? 0.617 : c.win[0]
-      let fade = fadeWindow(p, start, c.win[1], c.nutrient ? 0.013 : 0.02, c.nutrient ? 0.019 : 0.026)
+      // Anatomy labels stay visible once the seed is in view.
+      let fade = c.group === 'grain'
+        ? smoothstep(start, c.win[1], rigState.pullback)
+        : fadeWindow(p, start, c.win[1], c.nutrient ? 0.013 : 0.02, c.nutrient ? 0.019 : 0.026)
 
-      // Keep the helix clear of floating labels on narrow screens.
-      if (c.group === 'dna') fade *= w > 1100 ? 0.62 : 0
       if (fade < 0.002) {
         e.fade = 0
         e.front = false
@@ -65,7 +65,7 @@ export default function AnchorProjector({ roots }) {
       if (c.nutrient) {
         const { root, at } = c.nutrient
         roots.primaries[root].getPointAt(at, v)
-      } else if (c.group === 'shoot') {
+      } else if (c.group === 'shoot' || c.group === 'grain') {
         // The same object matrix drives the meshes and the growth labels.
         v.copy(space.userData.anchors[c.id])
       } else {
@@ -76,17 +76,6 @@ export default function AnchorProjector({ roots }) {
            parent's matrix was last flushed — refresh it before projecting */
         space.updateWorldMatrix(true, false)
         v.applyMatrix4(space.matrixWorld)
-
-        if (c.hideBehind) {
-          inv.copy(space.matrixWorld).invert()
-          cam.copy(camera.position).applyMatrix4(inv)
-          const la = Math.hypot(c.local[0], c.local[2])
-          const lc = Math.hypot(cam.x, cam.z)
-          if (la > 1e-4 && lc > 1e-4) {
-            const cos = (c.local[0] * cam.x + c.local[2] * cam.z) / (la * lc)
-            fade *= smoothstep(-0.12, 0.3, cos)
-          }
-        }
       }
 
       mv.copy(v).applyMatrix4(camera.matrixWorldInverse)

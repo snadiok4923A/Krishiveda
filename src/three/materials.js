@@ -154,8 +154,7 @@ export function makeSeedMaterial({
     colorA,
     colorB,
     edge = PALETTE.bone,
-    cutStart = 0.09,
-    wire = 0,
+    aperture = 0,
     noise = 1,
     translucent = 0,
     glow = 0,
@@ -172,15 +171,14 @@ export function makeSeedMaterial({
             },
             uKeyColor: { value: C("#dedccd") },
             uKeyI: { value: 1 },
-            uCut: { value: 0 },
-            uCutStart: { value: cutStart },
-            uWire: { value: wire },
+            uView: { value: new THREE.Vector2(0, 1) },
+            uAperture: { value: aperture },
             uGrainNoise: { value: noise },
             uTranslucent: { value: translucent },
             uGlow: { value: glow },
             uReveal: { value: 1 },
         },
-        { side: THREE.DoubleSide },
+        { transparent: true, depthWrite: false },
     );
 }
 

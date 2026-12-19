@@ -1,17 +1,7 @@
 import gsap from 'gsap'
 
-/**
- * The one outward-facing action in the whole intro.
- *
- * The main Krishiveda platform does not exist yet, so the destination is a
- * single build-time variable: set `VITE_APP_URL` and the button leaves for the
- * real app, otherwise it heads for the `/app` route this site will later own.
- * `PLATFORM_READY` is false in the second case so the UI can say so honestly
- * instead of pretending the door is already open.
- */
-
-export const PLATFORM_URL = import.meta.env.VITE_APP_URL || '/app'
-export const PLATFORM_READY = Boolean(import.meta.env.VITE_APP_URL)
+// Allow other builds to override the public farming platform.
+export const PLATFORM_URL = import.meta.env.VITE_APP_URL || 'https://snadiok4923a.github.io/Agri_Dr/'
 
 export function enterPlatform(flashEl) {
   const go = () => {

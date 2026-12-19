@@ -1,4 +1,5 @@
 import { useMemo, useRef, useEffect } from 'react'
+import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { buildRiceGrain } from './geometry/grain'
 import { addConstAttribute } from './geometry/tube'
@@ -7,129 +8,105 @@ import { makeStrandMaterial } from './fx'
 import { lines } from './objects'
 import { WORLD } from '../data/story'
 import { setSpace } from '../lib/anchors'
-import { sampleTrack, smootherstep } from '../lib/math'
-import { PLANT_ROT } from '../data/camera'
-import { scroll } from '../lib/scroll'
+import { smootherstep } from '../lib/math'
+import { rigState } from './CameraRig'
+import GrainWordmark from './GrainWordmark'
 
-/**
- * Section 9 — the seed anatomy plate. Four nested shells (husk, bran,
- * endosperm, embryo) with a longitudinal cutaway that opens as the camera
- * arrives, so the section is revealed rather than pre-modelled.
- *
- * The grain hangs in the plant's space for layout, but cancels the plant's
- * rotation: it is a specimen on its own turntable, and the cut face has to stay
- * turned toward the camera.
- */
+const LENGTH = 0.5
+const PERIOD = 76
 
-const GRAIN_Y = WORLD.grainY
+// Project the cut surface and its four markers using the same elliptical
+// cross-section. The labels never have to pass through the back of the husk.
+function surface(point, view, height, width, side) {
+  const radius = 0.132 * LENGTH * width * Math.sqrt(Math.sin(Math.PI * (height + 0.5) ** 0.9))
+  const front = Math.sqrt(1 - side * side)
+  point.set(radius * (view.x * front + view.y * side), height * LENGTH,
+    0.74 * radius * (view.y * front - view.x * side))
+}
 
 export default function RiceGrain({ profile }) {
   const group = useRef()
+  const phase = useRef(0)
+  const eye = useMemo(() => new THREE.Vector3(), [])
+  const anchors = useMemo(() => ({
+    hull: new THREE.Vector3(), bran: new THREE.Vector3(), endosperm: new THREE.Vector3(),
+    germ: new THREE.Vector3(0.012 * LENGTH, -0.335 * LENGTH, 0),
+  }), [])
 
   const geo = useMemo(() => {
-    const g = buildRiceGrain({ length: 0.5, quality: profile.tier === 'low' ? 'low' : 'high' })
-    /* the embryo sphere and the bristles predate the shader contracts they now
-       feed, so they get their missing constant attributes here */
+    const g = buildRiceGrain({ length: LENGTH, quality: profile.tier === 'low' ? 'low' : 'high' })
     addConstAttribute(g.germ, 'aT', 0.42)
     addConstAttribute(g.bristles, 'aRand', 0.5)
     return g
   }, [profile])
 
-  const mats = useMemo(
-    () => ({
-      hull: makeSeedMaterial({
-        colorA: PALETTE.hullDeep,
-        colorB: PALETTE.hull,
-        wire: 0.6,
-        noise: 1,
-      }),
-      bran: makeSeedMaterial({
-        colorA: PALETTE.branDeep,
-        colorB: PALETTE.bran,
-        cutStart: 0.082,
-        wire: 0.22,
-        noise: 0.55,
-      }),
-      endo: makeSeedMaterial({
-        colorA: PALETTE.endoDeep,
-        colorB: PALETTE.endo,
-        cutStart: 0.074,
-        wire: 0.12,
-        noise: 0.16,
-        translucent: 1,
-      }),
-      germ: makeSeedMaterial({
-        colorA: PALETTE.germDeep,
-        colorB: PALETTE.germ,
-        cutStart: 0.066,
-        noise: 0.2,
-        translucent: 0.6,
-        glow: 0.3,
-      }),
-      awn: makeSeedMaterial({
-        colorA: PALETTE.hullDeep,
-        colorB: PALETTE.spikeTip,
-        noise: 0.35,
-      }),
-      bristle: makeStrandMaterial({
-        colorA: PALETTE.spikeTip,
-        colorB: PALETTE.hull,
-        opacity: 0,
-        reveal: 1.3,
-        tipBias: 0.85,
-        sway: 0,
-        life: 0.25,
-      }),
+  const mats = useMemo(() => ({
+    hull: makeSeedMaterial({ colorA: '#916130', colorB: '#eca959', aperture: 0.82 }),
+    bran: makeSeedMaterial({ colorA: '#bc7a39', colorB: '#f4c87f', aperture: 0.78, noise: 0.67 }),
+    endo: makeSeedMaterial({
+      colorA: PALETTE.endoDeep, colorB: PALETTE.endo, noise: 0.24, translucent: 1,
     }),
-    []
-  )
-
+    germ: makeSeedMaterial({
+      colorA: PALETTE.germDeep, colorB: PALETTE.germ, noise: 0.3, translucent: 0.5, glow: 0.24,
+    }),
+    awn: makeSeedMaterial({ colorA: PALETTE.hull, colorB: PALETTE.spikeTip, noise: 0.42 }),
+    bristle: makeStrandMaterial({
+      colorA: PALETTE.spikeTip, colorB: PALETTE.hull, opacity: 0, reveal: 1.3,
+      tipBias: 0.85, sway: 0, life: 0,
+    }),
+  }), [])
   const bristles = useMemo(() => lines(geo.bristles, mats.bristle), [geo, mats])
 
   useEffect(() => {
+    group.current.userData.anchors = anchors
     setSpace('grain', group.current)
     return () => setSpace('grain', null)
-  }, [])
+  }, [anchors])
 
-  useEffect(
-    () => () => {
-      for (const g of [geo.hull, geo.bran, geo.endosperm, geo.germ, geo.awn, geo.bristles]) g.dispose()
-      for (const m of Object.values(mats)) m.dispose()
-    },
-    [geo, mats]
-  )
+  useEffect(() => () => {
+    for (const g of [geo.hull, geo.bran, geo.endosperm, geo.germ, geo.awn, geo.bristles]) g.dispose()
+    for (const m of Object.values(mats)) m.dispose()
+  }, [geo, mats])
 
-  useFrame(() => {
-    const p = scroll.p
+  useFrame(({ camera }, dt) => {
+    const pull = rigState.pullback
     const g = group.current
+    const reveal = smootherstep(0.10, 0.61, pull)
+    g.visible = reveal > 0.001
+    if (!g.visible) return
 
-    /* cancel the parent plant's slow turn, then add the specimen's own */
-    g.rotation.y = -sampleTrack(PLANT_ROT, p) + 0.3 + smootherstep(0.88, 1, p) * 0.26
-
-    const reveal = smootherstep(0.882, 0.924, p) * (1 - smootherstep(0.968, 0.998, p))
-    const cut = smootherstep(0.905, 0.945, p)
-    g.visible = reveal > 0.004
+    // Stop advancing when off screen or when motion reduction is requested.
+    if (!profile.reducedMotion) {
+      phase.current += Math.min(dt, 0.1) * (2 * Math.PI / PERIOD) * smootherstep(0.28, 0.88, pull)
+    }
+    const angle = phase.current
+    g.rotation.set(0.026 * Math.sin(3 * angle), angle + 0.14, 0.049 * Math.sin(4 * angle), 'ZXY')
+    g.worldToLocal(eye.copy(camera.position))
+    const view = mats.hull.uniforms.uView.value.set(eye.x, eye.z / 0.74).normalize()
+    mats.bran.uniforms.uView.value.copy(view)
+    surface(anchors.hull, view, 0.295, 1, 0.919)
+    surface(anchors.bran, view, -0.23, 0.9, 0.84)
+    surface(anchors.endosperm, view, 0.189, 0.79, -0.50)
 
     mats.hull.uniforms.uReveal.value = reveal
-    mats.hull.uniforms.uCut.value = cut
-    for (const key of ['bran', 'endo', 'germ']) {
-      mats[key].uniforms.uReveal.value = reveal
-      mats[key].uniforms.uCut.value = cut
-    }
-    /* the awn is never sectioned — a needle sliced in half just reads as broken */
-    mats.awn.uniforms.uReveal.value = reveal * 0.85
-    mats.bristle.uniforms.uOpacity.value = 0.42 * reveal * (1 - cut * 0.85)
-    bristles.visible = reveal > 0.01 && cut < 0.99
+    mats.bran.uniforms.uReveal.value = smootherstep(0.16, 0.69, pull)
+    mats.endo.uniforms.uReveal.value = 0.12 * smootherstep(0.13, 0.50, pull) + 0.88 * smootherstep(0.46, 0.96, pull)
+    mats.germ.uniforms.uReveal.value = smootherstep(0.44, 0.83, pull)
+    mats.awn.uniforms.uReveal.value = reveal
+    mats.bristle.uniforms.uOpacity.value = 0.22 * smootherstep(0.62, 0.95, pull)
   })
 
   return (
-    <group ref={group} position={[0, GRAIN_Y, 0]} scale={0.92} visible={false}>
-      <mesh geometry={geo.hull} material={mats.hull} />
-      <mesh geometry={geo.bran} material={mats.bran} />
-      <mesh geometry={geo.endosperm} material={mats.endo} />
-      <mesh geometry={geo.germ} material={mats.germ} />
-      <mesh geometry={geo.awn} material={mats.awn} />
-      <primitive object={bristles} />
-    </group>
+    <>
+      <GrainWordmark />
+      <group ref={group} position={[0, WORLD.dnaY, 0]} scale={WORLD.grainLength / LENGTH} visible={false}>
+        <mesh geometry={geo.endosperm} material={mats.endo} renderOrder={1} />
+        <mesh geometry={geo.germ} material={mats.germ} renderOrder={2} />
+        <mesh geometry={geo.bran} material={mats.bran} renderOrder={3} />
+        <mesh geometry={geo.hull} material={mats.hull} renderOrder={4} />
+        <mesh geometry={geo.awn} material={mats.awn} renderOrder={5} />
+        <primitive object={bristles} renderOrder={6} />
+      </group>
+    </>
   )
 }

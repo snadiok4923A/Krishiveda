@@ -85,7 +85,7 @@ export const TEXT_BLOCKS = [
       { k: 'Genes', v: '≈37,000' },
     ],
     in: [0.802, 0.828],
-    out: [0.872, 0.896],
+    out: [0.865, 0.884],
   },
   {
     id: 'grain',
@@ -94,8 +94,8 @@ export const TEXT_BLOCKS = [
     title: 'ORYZA SATIVA',
     titleSm: true,
     sub: 'Paddy grain — longitudinal section',
-    in: [0.906, 0.928],
-    out: [0.946, 0.957],
+    in: [0.898, 0.912],
+    out: [0.917, 0.934],
   },
 ]
 
@@ -119,6 +119,5 @@ export const WORLD = {
   soilFloor: -3.2,
   dnaY: -5.05,
   dnaHeight: 1.7,
-  grainY: -6.9,
-  endY: -7.8,
+  grainLength: 6,
 }

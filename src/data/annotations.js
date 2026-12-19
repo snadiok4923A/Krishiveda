@@ -1,4 +1,14 @@
-import { NUTRIENTS } from './story'
+import { NUTRIENTS, WORLD } from './story'
+
+// Follow the centre of each fully wound bundle in dnaGlsl.fibre().
+function helixPoint(t, opposite) {
+  const angle = 1.64 + 9.35 * (t - 0.5) + (opposite ? Math.PI : 0)
+  return [
+    0.237 * Math.cos(angle) + 0.009 * Math.sin(t * 9),
+    (0.5 - t) * WORLD.dnaHeight,
+    0.237 * Math.sin(angle) + 0.011 * Math.cos(t * 8),
+  ]
+}
 
 /*
  * Every HUD annotation in the experience.
@@ -68,32 +78,37 @@ export const CALLOUTS = [
   })),
 
   /* ---------- 8. genome ---------- */
-  { id: 'genetics', group: 'dna', local: [0.36, 0.62, 0.06], accent: 'bone', side: 'left', variant: 'node', label: 'Genetics', meta: 'Oryza sativa', win: [0.806, 0.892], lead: [46, -26], hideBehind: true },
-  { id: 'cellular', group: 'dna', local: [-0.38, 0.18, 0.04], accent: 'bio', side: 'right', variant: 'node', label: 'Cellular signals', meta: 'Expression', win: [0.816, 0.892], lead: [48, -22], hideBehind: true },
-  { id: 'stress', group: 'dna', local: [0.37, -0.3, -0.05], accent: 'bio', side: 'left', variant: 'node', label: 'Stress response', meta: 'Drought · heat', win: [0.828, 0.892], lead: [46, 24], hideBehind: true },
-  { id: 'disease-res', group: 'dna', local: [-0.36, -0.72, 0.05], accent: 'amber', side: 'right', variant: 'node', label: 'Disease response', meta: 'Blast · blight', win: [0.84, 0.892], lead: [48, 26], hideBehind: true },
-  { id: 'yield', group: 'dna', local: [0.3, 0.98, 0.02], accent: 'lime', side: 'left', variant: 'node', label: 'Yield potential', meta: 'Panicle · fill', win: [0.85, 0.892], lead: [44, -28], hideBehind: true },
+  { id: 'genetics', group: 'dna', local: helixPoint(0.344, false), side: 'left', row: 0,
+    label: 'Genetics', meta: 'Oryza sativa', win: [0.817, 0.894] },
+  { id: 'cellular', group: 'dna', local: helixPoint(0.36, true), side: 'right', row: 0,
+    label: 'Cellular signals', meta: 'Expression', win: [0.821, 0.894] },
+  { id: 'stress', group: 'dna', local: helixPoint(0.66, true), side: 'left', row: 2,
+    label: 'Stress response', meta: 'Drought · heat', win: [0.825, 0.894] },
+  { id: 'disease-res', group: 'dna', local: helixPoint(0.65, false), side: 'right', row: 2,
+    label: 'Disease response', meta: 'Blast · blight', win: [0.829, 0.894] },
+  { id: 'yield', group: 'dna', local: helixPoint(0.475, true), side: 'right', row: 1,
+    label: 'Yield potential', meta: 'Panicle · fill', win: [0.833, 0.894] },
 
-  /* ---------- 9. grain anatomy ---------- */
+  // Grain windows measure the camera pullback from first to full visibility.
   {
-    id: 'hull', group: 'grain', local: [0.055, 0.2, 0.03], accent: 'bone', side: 'right',
+    id: 'hull', group: 'grain', accent: 'bone', side: 'right',
     code: 'Layer 01', label: 'Hull', text: 'Protective outer husk', meta: 'Lemma + palea',
-    win: [0.912, 0.956], lead: [86, -52], hideBehind: true,
+    win: [0.78, 0.923],
   },
   {
-    id: 'bran', group: 'grain', local: [0.062, -0.02, 0.05], accent: 'amber', side: 'right',
+    id: 'bran', group: 'grain', accent: 'bone', side: 'right',
     code: 'Layer 02', label: 'Bran', text: 'Protective nutrient-rich layer', meta: 'Pericarp',
-    win: [0.918, 0.956], lead: [92, 40], hideBehind: true,
+    win: [0.78, 0.923],
   },
   {
-    id: 'endosperm', group: 'grain', local: [-0.045, 0.08, 0.05], accent: 'bone', side: 'left',
+    id: 'endosperm', group: 'grain', accent: 'bone', side: 'left',
     code: 'Layer 03', label: 'Endosperm', text: 'Stored energy for early growth', meta: 'Starch body',
-    win: [0.924, 0.956], lead: [96, -46], hideBehind: true,
+    win: [0.78, 0.923],
   },
   {
-    id: 'germ', group: 'grain', local: [-0.05, -0.19, 0.04], accent: 'lime', side: 'left',
+    id: 'germ', group: 'grain', accent: 'bone', side: 'left',
     code: 'Layer 04', label: 'Germ / Embryo', text: 'Future plant embryo', meta: 'Scutellum',
-    win: [0.93, 0.956], lead: [90, 44], hideBehind: true,
+    win: [0.78, 0.923],
   },
 ]
 

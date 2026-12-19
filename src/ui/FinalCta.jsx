@@ -1,22 +1,15 @@
 import { useEffect, useRef } from 'react'
+import { rigState } from '../three/CameraRig'
 import { scroll } from '../lib/scroll'
 import { smootherstep } from '../lib/math'
-import { enterPlatform, PLATFORM_READY, PLATFORM_URL } from '../lib/navigate'
+import { enterPlatform, PLATFORM_URL } from '../lib/navigate'
 
-/**
- * The last screen: the environment has simplified to almost nothing, the word
- * comes back, and the one door in the whole page opens.
- *
- * The layer fades on scroll like everything else, but it only becomes clickable
- * (and reachable by keyboard) once it is actually the thing on screen — a button
- * you cannot see should not be tabbable.
- */
-
-const IN = [0.952, 0.994]
+// The visible wordmark is behind the grain in WebGL. Keep a text
+// equivalent here alongside the keyboard-accessible action.
+const IN = [0.956, 0.986]
 
 export default function FinalCta() {
   const layer = useRef()
-  const inner = useRef()
   const btn = useRef()
   const flash = useRef()
 
@@ -26,12 +19,11 @@ export default function FinalCta() {
 
     const loop = () => {
       raf = requestAnimationFrame(loop)
-      const a = smootherstep(IN[0], IN[1], scroll.p)
+      const a = smootherstep(IN[0], IN[1], scroll.p) * smootherstep(0.925, 0.993, rigState.pullback)
 
       if (Math.abs(a - last.a) > 0.002) {
         last.a = a
         layer.current.style.opacity = a.toFixed(3)
-        inner.current.style.transform = `translate3d(0, ${((1 - a) * 26).toFixed(2)}px, 0)`
       }
 
       const live = a > 0.62 ? 1 : 0
@@ -55,13 +47,8 @@ export default function FinalCta() {
   return (
     <>
       <div className="cta" ref={layer} data-live="0" aria-hidden="true">
-        <div className="cta__inner" ref={inner}>
+        <div className="cta__inner">
           <p className="cta__word">KRISHIVEDA</p>
-          <div className="cta__lines">
-            <span>Understand.</span>
-            <span>Diagnose.</span>
-            <span>Grow.</span>
-          </div>
           <a
             className="cta__btn"
             href={PLATFORM_URL}
@@ -69,7 +56,7 @@ export default function FinalCta() {
             tabIndex={-1}
             onClick={onEnter}
           >
-            <span>Explore Krishiveda</span>
+            <span>Explore Now</span>
             <svg width="24" height="8" viewBox="0 0 24 8" fill="none" aria-hidden="true">
               <path
                 d="M0 4h21M17.4 0.6 21 4l-3.6 3.4"
@@ -79,11 +66,6 @@ export default function FinalCta() {
               />
             </svg>
           </a>
-          <span className="cta__note">
-            {PLATFORM_READY
-              ? 'Opening the paddy intelligence platform'
-              : 'Platform in build · this door opens at launch'}
-          </span>
         </div>
       </div>
       <div className="enterflash" ref={flash} />

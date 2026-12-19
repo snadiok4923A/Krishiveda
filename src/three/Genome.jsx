@@ -51,7 +51,8 @@ export default function Genome({ profile, roots }) {
   useFrame(() => {
     const p = scroll.p
     const u = material.uniforms
-    const opacity = fadeWindow(p, 0.53, 0.913, 0.042, 0.028)
+    // Keep the original strands alive inside the translucent endosperm.
+    const opacity = smootherstep(0.53, 0.572, p) * (1 - smootherstep(0.64, 0.94, rigState.pullback))
     bundle.current.visible = opacity > 0.001
     if (!bundle.current.visible) return
 
@@ -67,7 +68,7 @@ export default function Genome({ profile, roots }) {
     u.uHeat.value = Math.max(smootherstep(0.685, 0.756, p), collected)
     u.uGather.value = Math.max(smootherstep(FOLLOW_START, 0.756, p), collected)
     u.uTwist.value = Math.max(smootherstep(0.739, 0.811, p), smootherstep(0.16, 0.94, travel))
-    u.uOpacity.value = opacity
+    u.uOpacity.value = opacity * (1 + 1.7 * rigState.pullback)
     specks.material.uniforms.uOpacity.value = 0.43 * fadeWindow(p, 0.756, 0.909, 0.056, 0.03)
     specks.visible = specks.material.uniforms.uOpacity.value > 0.001
   })

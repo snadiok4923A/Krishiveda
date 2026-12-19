@@ -4,12 +4,18 @@
  * so the whole film plays identically forwards and backwards.
  */
 
+import { WORLD } from './story'
+
 /* ---------------- camera ---------------- */
 
 // Local centre of the forward rootlets and the shared tracking shot.
 export const ROOT_FOCUS = [0, -1.19, -0.46]
 export const FOLLOW_START = 0.714
 export const FOLLOW_END = 0.823
+
+// Look at the same nucleus throughout the pullback. Only the distance
+// changes substantially, so the husk grows into view around the helix.
+export const PULLBACK = { start: 0.865, end: 0.968, near: 2.06, far: 17.6 }
 
 export const CAM_POS = [
   [0.0, [0.62, 1.60, 3.3]],
@@ -28,12 +34,8 @@ export const CAM_POS = [
   [0.655, [0.85, -0.87, 2.23]],
   [FOLLOW_START, [0.085, ROOT_FOCUS[1], 1.32]],
   [FOLLOW_END, [0.18, -5.05, 2.06]],
-  [0.879, [0.85, -5.13, 1.91]],
-  [0.90, [1.16, -5.44, 1.84]],
-  [0.93, [0.86, -5.95, 1.85]],
-  [0.955, [0.44, -6.92, 1.26]],
-  [0.985, [0.06, -7.3, 2.1]],
-  [1.0, [0.0, -7.75, 2.6]],
+  [PULLBACK.start, [0.59, WORLD.dnaY, PULLBACK.near]],
+  [PULLBACK.end, [0, WORLD.dnaY - 0.46, PULLBACK.near]],
 ]
 
 export const CAM_TARGET = [
@@ -54,12 +56,9 @@ export const CAM_TARGET = [
   [0.663, [0.075, -0.83, 0]],
   [FOLLOW_START, [0.073, ROOT_FOCUS[1], 0.454]],
   [FOLLOW_END, [-0.33, -5.05, 0]],
-  [0.879, [-0.31, -5.13, 0.12]],
-  [0.90, [-0.04, -5.52, 0]],
-  [0.93, [0.0, -6.25, 0]],
-  [0.955, [-0.1, -6.94, 0]],
-  [0.985, [0.0, -6.98, 0]],
-  [1.0, [0.0, -7.8, 0]],
+  [PULLBACK.start, [-0.29, WORLD.dnaY, 0]],
+  [0.912, [0, WORLD.dnaY, 0]],
+  [PULLBACK.end, [0, WORLD.dnaY - 0.46, 0]],
 ]
 
 export const CAM_FOV = [
@@ -75,10 +74,7 @@ export const CAM_FOV = [
   [0.655, 43],
   [FOLLOW_START, 36],
   [FOLLOW_END, 33],
-  [0.879, 31],
-  [0.90, 30],
-  [0.955, 27],
-  [1.0, 32],
+  [1.0, 33],
 ]
 
 /** Gentle dutch-tilt so the framing never feels locked to a tripod. */
@@ -90,7 +86,7 @@ export const CAM_ROLL = [
   [0.56, -0.05],
   [0.7, 0.028],
   [0.85, -0.02],
-  [1.0, 0.0],
+  [0.92, 0.0],
 ]
 
 /* ---------------- hero plant ---------------- */

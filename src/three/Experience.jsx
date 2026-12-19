@@ -79,8 +79,8 @@ function Scene({ profile, onReady }) {
                 <FieldBackdrop profile={profile} />
                 <RootSystem profile={profile} roots={roots} />
                 <Genome profile={profile} roots={roots} />
-                <RiceGrain profile={profile} />
             </PaddyPlant>
+            <RiceGrain profile={profile} />
             <SystemNodes />
             <AnchorProjector roots={roots} />
         </>

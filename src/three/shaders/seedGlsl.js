@@ -1,13 +1,6 @@
 import { ENV_UNIFORMS, FOG_VERT, FOG_FRAG, SNOISE } from "./common";
 
-/*
- * Rice grain anatomy (section 9). One shader for all four layers; each one is a
- * closed shell, and `uCut` slides a plane through them so the section opens up
- * as the camera arrives — a real cutaway, not a modelled half.
- *
- * The scene has no sun this deep, so the grain carries its own studio key light.
- */
-
+// The cutaway follows the eye. The grain and all its ribs rotate through it.
 export const SEED_VERT = /* glsl */ `
 ${ENV_UNIFORMS}
 ${FOG_VERT}
@@ -41,9 +34,8 @@ uniform vec3 uEdgeColor;
 uniform vec3 uKeyDir;
 uniform vec3 uKeyColor;
 uniform float uKeyI;
-uniform float uCut;
-uniform float uCutStart;
-uniform float uWire;
+uniform vec2 uView;
+uniform float uAperture;
 uniform float uGrainNoise;
 uniform float uTranslucent;
 uniform float uGlow;
@@ -55,63 +47,43 @@ varying vec3 vWorld;
 varying vec3 vLocal;
 
 void main() {
-  /* longitudinal cutaway */
-  float plane = mix(uCutStart, 0.0, uCut);
-  if (vLocal.z > plane) discard;
-
+  // The xz section is elliptical. Measure the cut angle in a unit circle.
+  vec2 radial = normalize(vec2(vLocal.x, vLocal.z / 0.74) + vec2(0.0000001));
+  float facing = dot(radial, uView);
+  float cut = 0.0;
+  if (uAperture > 0.0) {
+    float limit = sqrt(1.0 - uAperture * uAperture);
+    if (facing > limit) discard;
+    cut = 1.0 - smoothstep(0.0, 0.043, limit - facing);
+  }
   vec3 N = normalize(vNrm);
-  bool inside = !gl_FrontFacing;
-  if (inside) N = -N;
   vec3 V = normalize(cameraPosition - vWorld);
   vec3 L = normalize(uKeyDir);
 
   vec3 base = mix(uColorA, uColorB, smoothstep(0.0, 1.0, vT));
 
-  /* husk / bran surface texture */
-  if (uGrainNoise > 0.001) {
-    /* 5 longitudinal lemma/palea ribs */
-    float angle = atan(vLocal.z, vLocal.x);
-    float nerveWave = cos(angle * 5.0);
-    float nerveRib = smoothstep(0.25, 0.85, nerveWave);
-    base *= 0.94 + 0.12 * nerveRib * uGrainNoise;
-
-    /* micro-tuberculate texture */
-    float cellRows = 0.5 + 0.5 * sin(vT * 80.0);
-    float cellCols = 0.5 + 0.5 * sin(angle * 16.0);
-    base *= 0.96 + 0.08 * (cellRows * cellCols) * uGrainNoise;
-
-    float n = snoise(vec3(vUv * vec2(38.0, 9.0), vT * 3.0));
-    base *= 1.0 + n * 0.06 * uGrainNoise;
-  }
+  // Longitudinal fibres follow the husk as it turns.
+  float a = atan(radial.y, radial.x);
+  float ribs = sin(a*8.0 + 0.15*sin(vT*7.0));
+  float lines = sin(a*86.0 + 0.84*sin(11.0*vT + a*4.0));
+  float n = snoise(vec3(radial * 24.0, vT*19.0));
+  float fine = snoise(vLocal * 460.0);
+  base *= 1.0 + (0.10*ribs + 0.045*lines + 0.18*n + 0.13*fine) * uGrainNoise;
 
   float ndl = dot(N, L);
   float wrap = clamp((ndl + 0.45) / 1.45, 0.0, 1.0);
   float fres = pow(1.0 - max(dot(N, V), 0.0), 2.6);
 
-  vec3 col = base * (uAmbient * uAmbientI * 1.4 + uKeyColor * uKeyI * wrap);
-  /* the inner faces of the shell read as bounce, not shadow */
-  if (inside) col = base * (uAmbient * uAmbientI * 1.2 + uKeyColor * uKeyI * 0.42);
+  vec3 col = base * (vec3(0.26,0.21,0.15) + uKeyColor * uKeyI * (1.08*wrap));
+  col += base * uTranslucent * (0.25 + 0.22 * max(-ndl, 0.0));
+  col += uKeyColor * pow(max(dot(N, normalize(L + V)), 0.0), 32.0) * 0.15;
+  col += uEdgeColor * (fres * (0.24 + uGlow * 0.35) + 0.48*cut);
+  col += base * uGlow * 0.34;
 
-  /* starchy translucency for the endosperm */
-  col += base * uTranslucent * pow(clamp(dot(-N, L) * 0.5 + 0.5, 0.0, 1.0), 2.0) * 0.55;
-  col += uKeyColor * pow(max(dot(N, normalize(L + V)), 0.0), 40.0) * 0.35 * uKeyI;
-  col += uEdgeColor * fres * (0.35 + uGlow * 0.9);
-  col += base * uGlow * 0.5;
-
-  /* thin technical contour lines, in the spirit of the reference plate */
-  if (uWire > 0.001) {
-    float lat = abs(fract(vUv.y * 14.0) - 0.5) * 2.0;
-    float lon = abs(fract(vUv.x * 20.0) - 0.5) * 2.0;
-    float line = (1.0 - smoothstep(0.86, 1.0, lat)) + (1.0 - smoothstep(0.9, 1.0, lon));
-    col += uEdgeColor * (1.0 - clamp(line, 0.0, 1.0)) * uWire * 0.35;
-  }
-
-  /* bright hairline exactly on the cut */
-  float edge = 1.0 - smoothstep(0.0, 0.006, plane - vLocal.z);
-  col += uEdgeColor * edge * 1.6 * uCut;
-
-  col *= uReveal;
-  col = applyFog(col);
-  gl_FragColor = vec4(col, 1.0);
+  // Light first catches the curved sides. The translucent centre remains
+  // open to the helix until the last part of the camera pullback.
+  float rim = pow(1.0 - max(0.0, dot(N, V)), 1.35);
+  float alpha = uReveal + (1.0 - uReveal) * rim * smoothstep(0.0, 0.25, uReveal);
+  gl_FragColor = vec4(col, alpha);
 }
 `;
