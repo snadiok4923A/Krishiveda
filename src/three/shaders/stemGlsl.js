@@ -2,16 +2,13 @@ import {
     ENV_UNIFORMS,
     FOG_VERT,
     FOG_FRAG,
-    WIND_BEND,
     SUB_LIGHT,
     HASH,
     SNOISE,
 } from "./common";
 
 /*
- * Every tapered tube in the scene: culms, tillers, panicle branches and the
- * primary roots. One shader, driven by uniforms:
- *   uSway   1 for above-ground stems, 0 for roots
+ * Culms, tillers and panicle branches share the shoot's rigid transform.
  *   uNodes  number of culm nodes to band (0 = smooth)
  *   uFlow   strength of the travelling sap highlight along aT
  */
@@ -19,10 +16,7 @@ import {
 export const STEM_VERT = /* glsl */ `
 ${ENV_UNIFORMS}
 ${FOG_VERT}
-${WIND_BEND}
 attribute float aT;
-uniform float uWind;
-uniform float uSway;
 varying float vT;
 varying vec2 vUv;
 varying vec3 vNrm;
@@ -30,10 +24,7 @@ varying vec3 vWorld;
 varying vec3 vLocal;
 
 void main() {
-  vec3 pos = position;
-  pos.xz += windBend(pos.y, uWind, uTime) * uSway;
-
-  vec4 world = modelMatrix * vec4(pos, 1.0);
+  vec4 world = modelMatrix * vec4(position, 1.0);
   vT = aT;
   vUv = uv;
   vLocal = position;

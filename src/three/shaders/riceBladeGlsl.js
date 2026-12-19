@@ -1,14 +1,16 @@
-import { ENV_UNIFORMS, FOG_VERT, FOG_FRAG, WIND_BEND, SNOISE } from "./common";
+import { ENV_UNIFORMS, FOG_VERT, FOG_FRAG, SNOISE } from "./common";
 
 // Hero leaves have signed transverse UVs, age and a per-blade gust phase.
 // Field instances retain their own simpler geometry and lighting.
 export const BLADE_VERT = /* glsl */ `
 ${ENV_UNIFORMS}
 ${FOG_VERT}
-${WIND_BEND}
+attribute vec3 aFlex;
 attribute float aAge;
 attribute float aPhase;
-uniform float uWind;
+uniform vec3 uBendAxis;
+uniform float uGust;
+uniform float uFlutter;
 varying vec2 vBlade;
 varying vec2 vTraits;
 varying vec3 vWorld;
@@ -17,15 +19,16 @@ varying float vExposure;
 
 void main() {
   float t = uv.y;
-  vec3 pos = position;
-  // Match the stem at the collar. The free end responds a little later.
-  pos.xz += windBend(pos.y, uWind, uTime);
-  float gust = sin(1.7*uTime + aPhase - 2.4*t) + 0.24*sin(3.9*uTime + 2.0*aPhase - 4.6*t);
-  pos += vec3(0.55, 0.18, 0.26) * (gust * uWind * t*t * (0.64 + aAge));
+  // A small difference in compliance and timing per leaf. The angle is
+  // shared along its length, so the wind never travels up it in waves.
+  float give = 0.91 + 0.16*aAge + 0.09*cos(aPhase);
+  float bend = give * (uGust + uFlutter*sin(1.74*uTime + aPhase));
+  vec3 pos = position + bend * cross(uBendAxis, aFlex);
+  vec3 n = normal + bend * smoothstep(0.0, 1.0, t) * cross(uBendAxis, normal);
   vec4 world = modelMatrix * vec4(pos, 1.0);
   vBlade = uv;
   vTraits = vec2(aAge, sin(aPhase * 8.3));
-  vNormal = mat3(modelMatrix) * normal;
+  vNormal = mat3(modelMatrix) * n;
   vWorld = world.xyz;
   vExposure = smoothstep(0.1, 1.95, position.y + 0.56 * length(position.xz));
   vec4 mv = viewMatrix * world;
@@ -69,6 +72,9 @@ void main() {
   // partially dry margin. Keep the fibres in blade space as it twists.
   float pale = clamp(0.12 + 0.44*t + 0.16*tint + 0.22*age, 0.0, 1.0);
   vec3 tissue = mix(vec3(0.22, 0.30, 0.121), vec3(0.67, 0.73, 0.421), pale);
+  // Let the older blades and tips warm to straw first, keeping green at the collar.
+  float straw = (0.09 + 0.10*age + 0.07*uMature) * smoothstep(0.0, 0.56, t);
+  tissue = mix(tissue, vec3(0.81, 0.68, 0.22), straw);
   float vein = 0.058*veins + 0.022*fibres + 0.048*mottling;
   tissue *= 1.0 + vein + 0.055 * vBlade.x;
   tissue = mix(tissue, vec3(0.80, 0.83, 0.48), 0.34*midrib + 0.18*edge);

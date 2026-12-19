@@ -24,8 +24,8 @@ export const PALETTE = {
     leafLight: "#2e5620",
     leafEdge: "#527c34",
     leafSss: "#4a742c",
-    culmA: "#929767",
-    culmB: "#c4c894",
+    culmA: "#989766",
+    culmB: "#c9c890",
     panicleA: "#b0b47b",
     panicleB: "#d9c68a",
     spikeGreen: "#98b270",
@@ -72,7 +72,13 @@ export function makeRiceBladeMaterial() {
     return mat(
         BLADE_VERT,
         BLADE_FRAG,
-        { uWind: plantU.uWind, uFade: plantU.uFade, uMature: plantU.uMature },
+        {
+            uBendAxis: { value: new THREE.Vector3(0.44, 0, -0.92).normalize() },
+            uGust: { value: 0 },
+            uFlutter: { value: 0 },
+            uFade: plantU.uFade,
+            uMature: plantU.uMature,
+        },
         { side: THREE.DoubleSide },
     );
 }
@@ -93,13 +99,10 @@ export function makeStemMaterial({
     flow = 0,
     flowColor = PALETTE.lime,
     flowSpeed = 0.22,
-    sway = 1,
     spec = 0.16,
     fadeU = plantU.uFade,
 } = {}) {
     return mat(STEM_VERT, STEM_FRAG, {
-        uWind: plantU.uWind,
-        uSway: { value: sway },
         uColorA: { value: C(colorA) },
         uColorB: { value: C(colorB) },
         uFlowColor: { value: C(flowColor) },
@@ -113,7 +116,6 @@ export function makeStemMaterial({
 
 export function makeSpikeletMaterial() {
     return mat(SPIKELET_VERT, SPIKELET_FRAG, {
-        uWind: plantU.uWind,
         uFade: plantU.uFade,
         uMature: plantU.uMature,
         uColorGreen: { value: C(PALETTE.spikeGreen) },

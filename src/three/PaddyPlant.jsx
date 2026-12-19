@@ -11,6 +11,13 @@ import { scroll } from '../lib/scroll'
 import { setSpace } from '../lib/anchors'
 import { plantU } from './materials'
 
+// One slow, varying breeze for the whole plant. The heavier stalk trails it
+// slightly, but there is no delay from one end of a stem to the other.
+function breeze(t) {
+  const envelope = 0.58 + 0.15 * Math.sin(0.33 * t + 0.6)
+  return envelope * Math.sin(0.97 * t) + 0.17 * Math.sin(1.56 * t + 0.28)
+}
+
 /**
  * The hero paddy plant, and the space every other part of the organism lives in.
  * `plantSpace` carries the scroll-driven rotation the whole journey is built
@@ -61,9 +68,13 @@ export default function PaddyPlant({ profile, children }) {
   }, [built, mats, profile])
 
   useEffect(() => {
-    space.current.userData.anchors = built.anchors
+    aerial.current.userData.anchors = built.anchors
+    setSpace('shoot', aerial.current)
     setSpace('plant', space.current)
-    return () => setSpace('plant', null)
+    return () => {
+      setSpace('plant', null)
+      setSpace('shoot', null)
+    }
   }, [built])
 
   useEffect(
@@ -78,7 +89,7 @@ export default function PaddyPlant({ profile, children }) {
   )
 
   // Transform the shared space before the field checks camera visibility.
-  useFrame(() => {
+  useFrame(({ clock }) => {
     const p = scroll.p
     const g = space.current
     if (!g) return
@@ -86,6 +97,16 @@ export default function PaddyPlant({ profile, children }) {
     g.position.y = sampleTrack(PLANT_Y, p)
     const s = sampleTrack(PLANT_SCALE, p)
     g.scale.setScalar(s)
+
+    // Pivot the intact culms and grain heads at the crown. The roots and
+    // the field are siblings of this group and stay planted.
+    const time = clock.elapsedTime
+    const wind = plantU.uWind.value * (profile.reducedMotion ? 0.18 : 1)
+    const lean = 0.058 * wind * breeze(time - 0.2)
+    const leaf = mats.leaf.uniforms
+    aerial.current.quaternion.setFromAxisAngle(leaf.uBendAxis.value, lean)
+    leaf.uGust.value = wind * breeze(time)
+    leaf.uFlutter.value = 0.105 * wind
 
     // Extend the upper plant into the maturity close-up, keeping roots fixed.
     aerial.current.scale.y = 1 + 0.082 * plantU.uMature.value

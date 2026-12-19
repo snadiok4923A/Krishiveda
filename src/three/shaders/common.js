@@ -105,19 +105,12 @@ float softPoint(vec2 uv, float feather) {
 }
 `
 
-/**
- * The plant's shared wind response, as a function of height.
- * Culms, panicles and grains evaluate it per vertex; leaves evaluate it once at
- * their sheath height (`aBase`) and add their own flutter on top, so nothing
- * ever detaches from the stem it grows out of.
- */
+// The surrounding hills lean together. The field supplies a small time
+// offset per clump, so every point on a given stalk shares one wind phase.
 export const WIND_BEND = /* glsl */ `
 vec2 windBend(float y, float wind, float t) {
-  float k = max(y, 0.0);
-  k = k * k * 0.3;
-  float sway = sin(t * 1.05 + y * 0.85) * 0.6 + sin(t * 1.92 + y * 1.7) * 0.25;
-  float d = sway * k * wind;
-  return vec2(d * 0.92, d * 0.44);
+  float breeze = 0.6 * sin(0.97 * t) + 0.17 * sin(1.56 * t + 0.28);
+  return vec2(0.92, 0.44) * (0.21 * wind * breeze * max(y, 0.0));
 }
 `
 

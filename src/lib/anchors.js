@@ -4,6 +4,7 @@
 
 export const anchorSpaces = {
   plant: null,
+  shoot: null,
   dna: null,
   grain: null,
 }

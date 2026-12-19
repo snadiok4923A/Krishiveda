@@ -1,12 +1,10 @@
-import { ENV_UNIFORMS, FOG_VERT, FOG_FRAG, WIND_BEND, SNOISE } from "./common";
+import { ENV_UNIFORMS, FOG_VERT, FOG_FRAG, SNOISE } from "./common";
 
 export const SPIKELET_VERT = /* glsl */ `
 ${ENV_UNIFORMS}
 ${FOG_VERT}
-${WIND_BEND}
 attribute float aInstRand;
 attribute float aInstExposure;
-uniform float uWind;
 uniform float uMature;
 varying vec3 vNrm;
 varying vec3 vWorld;
@@ -19,7 +17,6 @@ void main() {
   float fill = mix(0.87, 1.0, uMature);
   vec3 scale = vec3(fill, 1.0, fill);
   vec4 local = instanceMatrix * vec4(position * scale, 1.0);
-  local.xz += windBend(local.y, uWind, uTime);
   vec4 world = modelMatrix * local;
   vRand = aInstRand;
   vExposure = aInstExposure;

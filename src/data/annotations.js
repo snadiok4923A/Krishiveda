@@ -4,7 +4,8 @@ import { NUTRIENTS } from './story'
  * Every HUD annotation in the experience.
  *
  * group  — which 3D space the anchor lives in:
- *          'plant' (rotates with the hero plant), 'world' (absolute),
+ *          'plant' (rooted frame), 'shoot' (leans with the culms),
+ *          'world' (absolute),
  *          'dna' / 'grain' (rotate with their object)
  * local  — fixed anchor position, or resolved from the plant geometry by id
  * win    — [start, end] on the master timeline
@@ -14,31 +15,31 @@ import { NUTRIENTS } from './story'
 export const CALLOUTS = [
   /* ---------- 3. growth stages, attached to the plant ---------- */
   {
-    id: 'germination', group: 'plant', accent: 'lime', side: 'right',
+    id: 'germination', group: 'shoot', accent: 'lime', side: 'right',
     code: 'Stage 01', label: 'Germination', meta: 'Day 0 — 10',
     text: 'Seed awakens. The first biological signal begins.',
     win: [0.095, 0.158], lead: [58, -46],
   },
   {
-    id: 'tillering', group: 'plant', accent: 'lime', side: 'left',
+    id: 'tillering', group: 'shoot', accent: 'lime', side: 'left',
     code: 'Stage 02', label: 'Tillering', meta: 'Day 20 — 45',
     text: 'New shoots develop and establish plant strength.',
     win: [0.148, 0.208], lead: [62, -40],
   },
   {
-    id: 'heading', group: 'plant', closeup: true, accent: 'lime', side: 'right',
+    id: 'heading', group: 'shoot', closeup: true, accent: 'lime', side: 'right',
     code: 'Stage 03', label: 'Heading', meta: 'Day 60 — 75',
     text: 'The panicle emerges — yield potential begins to reveal itself.',
     win: [0.198, 0.252], lead: [154, -46],
   },
   {
-    id: 'flowering', group: 'plant', closeup: true, accent: 'bone', side: 'left',
+    id: 'flowering', group: 'shoot', closeup: true, accent: 'bone', side: 'left',
     code: 'Stage 04', label: 'Flowering', meta: 'Day 75 — 85',
     text: 'Pollination becomes the critical transition.',
     win: [0.238, 0.284], lead: [64, 42],
   },
   {
-    id: 'maturity', group: 'plant', closeup: true, accent: 'amber', side: 'right',
+    id: 'maturity', group: 'shoot', closeup: true, accent: 'amber', side: 'right',
     code: 'Stage 05', label: 'Maturity', meta: 'Day 100 — 120',
     text: 'Grain fills, hardens and prepares for harvest.',
     win: [0.272, 0.322], lead: [92, 38],

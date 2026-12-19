@@ -5,8 +5,6 @@ import { CALLOUTS } from '../data/annotations'
 import { anchorSpaces, anchorScreen } from '../lib/anchors'
 import { fadeWindow, smoothstep } from '../lib/math'
 import { scroll } from '../lib/scroll'
-import { envU } from '../lib/env'
-import { plantU } from './materials'
 
 /**
  * The bridge between the 3D world and the DOM callout layer: every frame each
@@ -67,15 +65,9 @@ export default function AnchorProjector({ roots }) {
       if (c.nutrient) {
         const { root, at } = c.nutrient
         roots.primaries[root].getPointAt(at, v)
-      } else if (c.group === 'plant') {
-        // Mirror WIND_BEND and the aerial group's growth at the tracked node.
+      } else if (c.group === 'shoot') {
+        // The same object matrix drives the meshes and the growth labels.
         v.copy(space.userData.anchors[c.id])
-        const t = envU.uTime.value
-        const sway = Math.sin(t * 1.05 + v.y * 0.85) * 0.6 + Math.sin(t * 1.92 + v.y * 1.7) * 0.25
-        const d = sway * v.y * v.y * 0.3 * plantU.uWind.value
-        v.x += 0.92 * d
-        v.z += 0.44 * d
-        v.y *= 1 + 0.082 * plantU.uMature.value
       } else {
         v.fromArray(c.local)
       }
