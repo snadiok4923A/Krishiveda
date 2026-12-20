@@ -24,25 +24,28 @@ void main() {
   vec3 N = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
   float diffuse = dot(N, uSunDir);
   float top = smoothstep(0.05, 2.2, height);
-  float sun = 0.35 + 0.55 * max(diffuse, 0.0) + 0.22 * abs(diffuse);
-  float illumination = (0.17 + 0.83 * top) * (0.35 + uSunI * 1.6 * sun);
-
-  vec3 tissue = mix(vec3(0.016, 0.029, 0.014), vec3(0.059, 0.085, 0.035), top);
-  if (aPart > 0.5) tissue = vec3(0.052, 0.075, 0.031);
-  if (aPart > 1.5) tissue = mix(vec3(0.081, 0.091, 0.038), vec3(0.117, 0.090, 0.035), uMature);
-  if (aPart > 2.5) tissue = mix(vec3(0.122, 0.137, 0.057), vec3(0.186, 0.137, 0.053), uMature);
+  // Narrow pools of warm key light on the grain, cool fill between rows.
+  float key = max(0.0, dot(N, normalize(vec3(-0.55, 0.68, 0.54))));
+  float pool = 0.5 + 0.25*sin(1.7*base.x + 1.24*base.z) + 0.25*cos(2.31*base.z - base.x);
+  float illumination = (0.10 + 0.90 * top) * (0.26 + uSunI * (1.55 * key + abs(diffuse)));
+  illumination *= 0.39 + 0.64*pool;
+  vec3 tissue = mix(vec3(0.006, 0.021, 0.011), vec3(0.030, 0.071, 0.026), top);
+  if (aPart > 0.5) tissue = vec3(0.039, 0.069, 0.020);
+  if (aPart > 1.5) tissue = mix(vec3(0.078, 0.096, 0.021), vec3(0.124, 0.086, 0.023), uMature);
+  if (aPart > 2.5) tissue = mix(vec3(0.14, 0.144, 0.035), vec3(0.19, 0.134, 0.042), uMature);
   vec3 lit = tissue * illumination * aShade * aTint;
-  lit = mix(lit, vec3(dot(lit, vec3(0.30, 0.64, 0.06))), 0.34);
-  float mist = smoothstep(2.0, 10.5, -mv.z);
-  vec3 air = mix(vec3(0.006, 0.009, 0.006), vec3(0.019, 0.029, 0.021), top);
-  vColor = mix(lit, air, 0.18 + 0.82 * mist) * (1.0 - 0.7 * uDepth);
+  float mist = smoothstep(2.8, 12.0, -mv.z);
+  vec3 air = mix(vec3(0.002, 0.006, 0.004), vec3(0.009, 0.028, 0.020), top);
+  vColor = mix(lit, air, 0.13 + 0.87 * mist) * (1.0 - 0.7 * uDepth);
 }
 `
 
 export const FIELD_FRAG = /* glsl */ `
 varying vec3 vColor;
 void main() {
-  gl_FragColor = vec4(vColor, 1.0);
+  // The field is opaque. Tag it in the composer's spare alpha channel so
+  // even the outer rows level with the hero receive a soft lens blur.
+  gl_FragColor = vec4(vColor, 0.0);
 }
 `
 
@@ -53,19 +56,19 @@ uniform float focusDistance;
 uniform float softness;
 void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
   float behind = -getViewZ(depth) - focusDistance;
-  float blur = softness * smoothstep(0.72, 1.86, behind);
-  outputColor = inputColor;
+  float blur = softness * max(0.86 * (1.0 - inputColor.a), smoothstep(0.72, 1.86, behind));
+  outputColor = vec4(inputColor.rgb, 1.0);
   if (abs(softness) < 0.01) return;
   if (blur < 0.01) {
     // A subpixel filter keeps the finest roots and grain stems legible in motion.
     vec2 d = texelSize * (0.23 * abs(softness));
-    outputColor = (texture2D(inputBuffer, uv + d) + texture2D(inputBuffer, uv - d)
+    outputColor.rgb = (texture2D(inputBuffer, uv + d) + texture2D(inputBuffer, uv - d)
                 + texture2D(inputBuffer, uv + vec2(d.x, -d.y))
-                + texture2D(inputBuffer, uv + vec2(-d.x, d.y))) * 0.25;
+                + texture2D(inputBuffer, uv + vec2(-d.x, d.y))).rgb * 0.25;
     return;
   }
 
-  vec2 radius = texelSize * clamp(min(resolution.y, resolution.x) / 540.0, 0.8, 1.65) * blur;
+  vec2 radius = texelSize * clamp(min(resolution.y, resolution.x) / 460.0, 0.94, 2.1) * blur;
   vec3 sum = inputColor.rgb;
   float total = 1.0;
   for (int j = -1; j <= 1; ++j) {
@@ -73,9 +76,10 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
       if (i == 0 && j == 0) continue;
       vec2 offset = vec2(float(i), float(j));
       vec2 p = uv + radius * (mat2(1.52, 0.42, -0.42, 1.52) * offset);
-      float weight = smoothstep(0.55, 1.1, -getViewZ(readDepth(p)) - focusDistance);
+      vec4 sampleColor = texture2D(inputBuffer, p);
+      float weight = max(1.0 - sampleColor.a, smoothstep(0.55, 1.1, -getViewZ(readDepth(p)) - focusDistance));
       weight *= 1.0 - 0.20 * dot(offset, offset);
-      sum += texture2D(inputBuffer, p).rgb * weight;
+      sum += sampleColor.rgb * weight;
       total += weight;
     }
   }

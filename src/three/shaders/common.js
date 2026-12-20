@@ -134,3 +134,19 @@ vec3 subsoil(vec3 ray) {
   return vec3(0.00064,0.00072,0.00065) + vec3(0.010,0.004,0.002) * amber * haze;
 }
 `
+
+// Filter the key across a small area. Thin rice leaves still transmit light.
+export const SHOOT_LIGHT = /* glsl */ `
+uniform vec3 uKeyLight;
+uniform mat4 uKeySpace;
+uniform highp sampler2DShadow uKeyDepth;
+float keyVisibility(vec3 world, vec3 N) {
+  vec3 q = (uKeySpace * vec4(world, 1.0)).xyz * 0.5 + 0.5;
+  q.z -= 0.00125 + 0.0016 * (1.0 - abs(dot(N, uKeyLight)));
+  vec2 d = vec2(0.0012);
+  return 0.25 * (texture(uKeyDepth, q + vec3(d, 0.0)) +
+                 texture(uKeyDepth, q - vec3(d, 0.0)) +
+                 texture(uKeyDepth, q + vec3(d.x, -d.y, 0.0)) +
+                 texture(uKeyDepth, q - vec3(d.x, -d.y, 0.0)));
+}
+`

@@ -1,4 +1,4 @@
-import { ENV_UNIFORMS, FOG_VERT, FOG_FRAG, SNOISE } from "./common";
+import { SHOOT_LIGHT, ENV_UNIFORMS, FOG_VERT, FOG_FRAG, SNOISE } from "./common";
 
 export const SPIKELET_VERT = /* glsl */ `
 ${ENV_UNIFORMS}
@@ -35,6 +35,7 @@ void main() {
 export const SPIKELET_FRAG = /* glsl */ `
 ${ENV_UNIFORMS}
 ${FOG_FRAG}
+${SHOOT_LIGHT}
 ${SNOISE}
 uniform vec3 uColorGreen;
 uniform vec3 uColorGold;
@@ -61,17 +62,18 @@ void main() {
   float seam = 1.0 - smoothstep(0.01, 0.17, abs(sin(a + 0.16*t)));
   float rough = snoise(vec3(cos(a)*5.0, sin(a)*5.0, 6.0*t + 43.0*vRand));
   float fall = 1.0 - smoothstep(1.41, 1.97, vWorld.y);
-  float ripe = clamp(0.09*vRand + 0.63*fall + 0.85*uMature, 0.0, 1.0);
+  float ripe = clamp(0.08 + 0.16*vRand + 0.74*fall + 0.81*uMature, 0.0, 1.0);
   vec3 hull = mix(uColorGreen, uColorGold, ripe);
   hull *= 0.95 + 0.16*vRand + visible * (0.121*rib - 0.23*seam + 0.091*rough);
   hull = mix(hull, uColorTip, 0.65*smoothstep(0.86, 1.0, t));
-  vec3 key = normalize(vec3(-0.46, 0.76, 0.53));
+  vec3 key = uKeyLight;
+  float shadow = keyVisibility(vWorld, N);
   float soft = max(0.0, 0.14 + 0.86*dot(N,key));
   float back = max(0.0, dot(N,L));
   float spec = pow(max(dot(N,normalize(V+key)), 0.0), 22.0);
   float rim = pow(1.0 - clamp(dot(N,V), 0.0, 1.0), 3.0);
-  vec3 col = hull * (vec3(0.23, 0.24, 0.19) + 1.06*soft + 0.87*uSunColor*uSunI*back);
-  col += vec3(1.0, 0.95, 0.68) * (0.14*spec + 0.031*rim);
+  vec3 col = hull * (vec3(0.18, 0.19, 0.16) + vec3(1.32, 1.21, 0.94)*soft*mix(0.19,1.0,shadow) + 1.14*uSunColor*uSunI*back);
+  col += vec3(1.0, 0.95, 0.68) * (0.20*spec*shadow + (0.045 + 0.35*back)*rim);
   col *= vExposure * (0.49 + 0.51*smoothstep(0.0, 0.39, t));
   gl_FragColor = vec4(applyFog(mix(uFogColor, col, uFade)), 1.0);
 }

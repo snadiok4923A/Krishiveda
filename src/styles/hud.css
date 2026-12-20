@@ -50,9 +50,9 @@
   margin-left: 12px;
   padding-left: 12px;
   border-left: 1px solid rgba(233, 231, 221, 0.14);
-  color: rgba(154, 171, 146, 0.62);
+  color: #afbfab;
   letter-spacing: 0.2em;
-  font-size: 8.5px;
+  font-size: clamp(10px, .72vw, 13px);
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -70,15 +70,15 @@
 }
 
 .hud__chapter-id {
-  font-size: 8.5px;
+  font-size: clamp(10px, .72vw, 13px);
   letter-spacing: 0.24em;
-  color: rgba(169, 200, 107, 0.72);
+  color: #bacb97;
 }
 
 .hud__chapter-name {
-  font-size: 9.5px;
+  font-size: clamp(11px, .8vw, 14px);
   letter-spacing: 0.22em;
-  color: rgba(233, 231, 221, 0.72);
+  color: #dedfd2;
   text-transform: uppercase;
   transition: opacity 0.5s var(--ease-out);
 }
@@ -191,9 +191,9 @@
 }
 
 .hud__cue-label {
-  font-size: 8.5px;
+  font-size: clamp(10px, .72vw, 13px);
   letter-spacing: 0.26em;
-  color: rgba(154, 171, 146, 0.7);
+  color: #c6d3bf;
   text-transform: uppercase;
 }
 
@@ -216,14 +216,14 @@
   flex-direction: column;
   align-items: flex-end;
   gap: 4px;
-  font-size: 8.5px;
+  font-size: clamp(10px, .72vw, 13px);
   letter-spacing: 0.2em;
-  color: rgba(154, 171, 146, 0.5);
+  color: #9cab98;
   text-transform: uppercase;
 }
 .hud__telemetry b {
   font-weight: 400;
-  color: rgba(233, 231, 221, 0.72);
+  color: #dedfd2;
 }
 
 @media (max-width: 760px) {

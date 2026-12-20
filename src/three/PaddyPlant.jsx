@@ -9,6 +9,7 @@ import { PLANT_ROT, PLANT_Y, PLANT_SCALE, PLANT_FADE } from '../data/camera'
 import { sampleTrack, fadeWindow, makeRng } from '../lib/math'
 import { scroll } from '../lib/scroll'
 import { setSpace } from '../lib/anchors'
+import useShootLight from './useShootLight'
 import { plantU } from './materials'
 
 // One slow, varying breeze for the whole plant. The heavier stalk trails it
@@ -22,11 +23,12 @@ function breeze(t) {
  * The hero paddy plant, and the space every other part of the organism lives in.
  * `plantSpace` carries the scroll-driven rotation the whole journey is built
  * around; the aerial parts fade out once the camera is deep underground, while
- * children (roots, streams, DNA, grain) stay put in the same coordinate frame.
+ * children (roots, streams, DNA) stay put in the same coordinate frame.
  */
 export default function PaddyPlant({ profile, children }) {
   const space = useRef()
   const aerial = useRef()
+  useShootLight(aerial, profile.tier)
 
   const built = useMemo(
     () =>
@@ -108,6 +110,12 @@ export default function PaddyPlant({ profile, children }) {
     leaf.uGust.value = wind * breeze(time)
     leaf.uFlutter.value = 0.105 * wind
 
+    if (p > 0.33 && p < 0.44) {
+      for (const { point, rest, arm, give, phase } of built.markers) {
+        const bend = give * (leaf.uGust.value + leaf.uFlutter.value * Math.sin(1.74 * time + phase))
+        point.crossVectors(leaf.uBendAxis.value, arm).multiplyScalar(bend).add(rest)
+      }
+    }
     // Extend the upper plant into the maturity close-up, keeping roots fixed.
     aerial.current.scale.y = 1 + 0.082 * plantU.uMature.value
     const fade = sampleTrack(PLANT_FADE, p)

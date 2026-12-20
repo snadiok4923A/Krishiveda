@@ -1,4 +1,4 @@
-import { ENV_UNIFORMS, FOG_VERT, FOG_FRAG, SNOISE } from "./common";
+import { SHOOT_LIGHT, ENV_UNIFORMS, FOG_VERT, FOG_FRAG, SNOISE } from "./common";
 
 // Hero leaves have signed transverse UVs, age and a per-blade gust phase.
 // Field instances retain their own simpler geometry and lighting.
@@ -40,6 +40,7 @@ void main() {
 export const BLADE_FRAG = /* glsl */ `
 ${ENV_UNIFORMS}
 ${FOG_FRAG}
+${SHOOT_LIGHT}
 ${SNOISE}
 uniform float uFade;
 uniform float uMature;
@@ -71,13 +72,13 @@ void main() {
   // A pale, translucent flag leaf has a darker folded sheath and a
   // partially dry margin. Keep the fibres in blade space as it twists.
   float pale = clamp(0.12 + 0.44*t + 0.16*tint + 0.22*age, 0.0, 1.0);
-  vec3 tissue = mix(vec3(0.22, 0.30, 0.121), vec3(0.67, 0.73, 0.421), pale);
+  vec3 tissue = mix(vec3(0.064, 0.186, 0.028), vec3(0.48, 0.64, 0.135), pale);
   // Let the older blades and tips warm to straw first, keeping green at the collar.
-  float straw = (0.09 + 0.10*age + 0.07*uMature) * smoothstep(0.0, 0.56, t);
-  tissue = mix(tissue, vec3(0.81, 0.68, 0.22), straw);
-  float vein = 0.058*veins + 0.022*fibres + 0.048*mottling;
+  float straw = (0.058 + 0.12*age + 0.14*uMature) * smoothstep(0.0, 0.56, t);
+  tissue = mix(tissue, vec3(0.87, 0.64, 0.082), straw);
+  float vein = 0.115*veins + 0.05*fibres + 0.088*mottling;
   tissue *= 1.0 + vein + 0.055 * vBlade.x;
-  tissue = mix(tissue, vec3(0.80, 0.83, 0.48), 0.34*midrib + 0.18*edge);
+  tissue = mix(tissue, vec3(0.76, 0.84, 0.29), 0.36*midrib + 0.19*edge);
   float dry = age * (0.46 + 0.54*uMature);
   float tip = smoothstep(0.988 - 0.13*dry + tint*0.015, 1.0, t);
   tissue = mix(tissue, vec3(0.69, 0.49, 0.20), tip + 0.14*dry*(1.0 - tip));
@@ -88,14 +89,15 @@ void main() {
   shade *= mix(0.53 + 0.47*crowd, 1.0, smoothstep(0.85, 1.93, vWorld.y));
   // Soft bounced light on the facing plane, with the sun passing through
   // the thin margins. The denser midrib transmits less of the backlight.
-  vec3 key = normalize(vec3(-0.48, 0.64, 0.62));
-  float wrap = clamp(0.38 + 0.62 * dot(N, key), 0.0, 1.0);
-  float sun = max(light, 0.0) + 0.85*max(-light, 0.0)*(1.0-0.68*midrib);
-  vec3 col = tissue * (vec3(0.35, 0.36, 0.32) + 0.55*wrap
-    + uSunColor * uSunI * sun * vec3(1.15, 0.98, 0.73));
+  float shadow = keyVisibility(vWorld, N);
+  float wrap = max(0.0, 0.26 + 0.74 * dot(N, uKeyLight));
+  float back = max(-light, 0.0) * (1.0 - 0.66*midrib);
+  vec3 fill = vec3(0.18, 0.26, 0.27) + vec3(0.14, 0.13, 0.06)*max(N.y, 0.0);
+  vec3 key = vec3(1.13, 1.04, 0.78) * wrap * mix(0.21, 1.0, shadow);
+  vec3 col = tissue * (fill + key + uSunColor*uSunI*(0.9*max(light,0.0) + 1.18*back));
   float grazing = pow(1.0 - clamp(dot(N,V), 0.0, 1.0), 3.0);
-  float wax = pow(max(0.0, dot(N, normalize(key+V))), 20.0);
-  col += (0.088*wax + 0.030*grazing + 0.025*edge) * vec3(0.99, 1.0, 0.80);
+  float wax = pow(max(0.0, dot(N, normalize(uKeyLight+V))), 32.0);
+  col += vec3(1.0, 0.96, 0.73) * (0.14*wax*shadow + (0.035 + 0.18*back)*(edge + 0.6*grazing));
   col *= shade * (1.0 - 0.77*uDepth);
   gl_FragColor = vec4(applyFog(mix(uFogColor, col, uFade)), 1.0);
 }

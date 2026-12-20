@@ -1,4 +1,4 @@
-import {
+import { SHOOT_LIGHT,
     ENV_UNIFORMS,
     FOG_VERT,
     FOG_FRAG,
@@ -40,6 +40,7 @@ void main() {
 export const STEM_FRAG = /* glsl */ `
 ${ENV_UNIFORMS}
 ${FOG_FRAG}
+${SHOOT_LIGHT}
 ${SUB_LIGHT}
 ${HASH}
 ${SNOISE}
@@ -102,8 +103,8 @@ void main() {
   /* Weak, warm, cloud-filtered direct sunlight */
   vec3 directSun = uSunColor * (uSunI * directLightTerm * 1.05);
   // Give the slender culm and rachis the same soft front key as the blades.
-  float facing = max(0.0, dot(N, normalize(vec3(-0.48, 0.64, 0.62))));
-  float key = (0.24 + 0.56 * facing) * (1.0 - uDepth);
+  float facing = max(0.0, dot(N, uKeyLight));
+  float key = (0.17 + 0.88 * facing * mix(0.2, 1.0, keyVisibility(vWorld, N))) * (1.0 - uDepth);
   vec3 col = base * (ambientTotal + directSun + key * soilContactAO);
 
   float fres = pow(1.0 - max(dot(N, V), 0.0), 3.2);

@@ -54,7 +54,7 @@ export default function CameraRig({ mobile = false }) {
     wantTgt.x *= 1 - 0.93 * opening
     const portraitRoots = portrait * THREE.MathUtils.smoothstep(p, 0.55, 0.59)
       * (1 - THREE.MathUtils.smoothstep(p, 0.66, 0.70))
-    const portraitDna = portrait * THREE.MathUtils.smoothstep(p, 0.735, 0.82)
+    const portraitDna = (1 - THREE.MathUtils.smoothstep(aspect, 0.85, 1.2)) * THREE.MathUtils.smoothstep(p, 0.735, 0.82)
       * (1 - THREE.MathUtils.smoothstep(p, 0.88, 0.90))
     wantTgt.x *= 1 - 0.92 * (portraitRoots + portraitDna)
 

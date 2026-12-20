@@ -23,7 +23,7 @@ function Fallback() {
     <div className="fallback">
       <div>
         <h1>KRISHIVEDA</h1>
-        <p>The digital doctor for every crop</p>
+        <p>Rice crop health and farm planning</p>
         <a className="cta__btn" href={PLATFORM_URL}>
           <span>Explore Now</span>
           <svg width="24" height="8" viewBox="0 0 24 8" fill="none" aria-hidden="true">

@@ -102,7 +102,7 @@ export default function Hud({ ready }) {
           <circle cx="10" cy="18" r="0.9" fill="#a9c86b" stroke="none" />
         </svg>
         <span className="hud__wordmark">Krishiveda</span>
-        <span className="hud__tag">Farmer doctor · Paddy intelligence</span>
+        <span className="hud__tag">Rice farming tools</span>
       </div>
 
       <div className="hud__chapter">
@@ -135,7 +135,7 @@ export default function Hud({ ready }) {
         <span className="hud__cue-ring">
           <span className="hud__cue-arrow" />
         </span>
-        <span className="hud__cue-label">Scroll to descend</span>
+        <span className="hud__cue-label">Scroll to explore</span>
       </div>
 
       <div className="hud__telemetry">

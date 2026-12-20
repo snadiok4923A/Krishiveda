@@ -11,6 +11,7 @@
 
 .block {
   position: absolute;
+  text-shadow: 0 1px 8px rgba(1,6,4,.85);
   will-change: transform, opacity;
   opacity: 0;
 }
@@ -20,7 +21,7 @@
 .block--hero {
   left: var(--gut);
   bottom: clamp(84px, 16vh, 190px);
-  max-width: min(46vw, 620px);
+  max-width: 52vw;
 }
 
 .block--left {
@@ -53,7 +54,7 @@
 
 .block--top {
   left: 50%;
-  top: clamp(96px, 16vh, 190px);
+  top: clamp(48px, 7.7vh, 122px);
   transform: translateX(-50%);
   width: min(90vw, 760px);
   text-align: center;
@@ -65,12 +66,12 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 18px;
+  margin: 0 0 15px;
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: clamp(11px, .82vw, 14px);
   letter-spacing: 0.28em;
   text-transform: uppercase;
-  color: rgba(169, 200, 107, 0.82);
+  color: #c9d9a3;
 }
 .block--right .block__kicker,
 .block--center .block__kicker,
@@ -108,7 +109,7 @@
 }
 
 .block--hero .block__title {
-  font-size: clamp(46px, 9.2vw, 148px);
+  font-size: clamp(36px, 7.85vw, 148px);
   font-weight: 200;
   letter-spacing: 0.045em;
   line-height: 1;
@@ -120,10 +121,10 @@
 
 .block__body {
   margin: 20px 0 0;
-  font-size: clamp(12px, 0.88vw, 14.5px);
-  line-height: 1.7;
+  font-size: clamp(15px, 1.17vw, 20px);
+  line-height: 1.48;
   font-weight: 300;
-  color: rgba(233, 231, 221, 0.56);
+  color: #e4e8dc;
   max-width: 40ch;
 }
 .block--center .block__body,
@@ -138,10 +139,10 @@
 .block__sub {
   margin-top: 22px;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: clamp(11px, .9vw, 16px);
   letter-spacing: 0.26em;
   text-transform: uppercase;
-  color: rgba(233, 231, 221, 0.66);
+  color: #e4e8dc;
 }
 
 .block__rule {
@@ -151,107 +152,55 @@
   max-width: 260px;
   background: linear-gradient(90deg, rgba(233, 231, 221, 0.26), rgba(233, 231, 221, 0));
 }
-.block--right .block__rule {
-  margin-left: auto;
-  background: linear-gradient(270deg, rgba(233, 231, 221, 0.26), rgba(233, 231, 221, 0));
-}
-.block--center .block__rule,
-.block--top .block__rule {
-  margin-left: auto;
-  margin-right: auto;
-  max-width: 120px;
-  background: linear-gradient(90deg, rgba(233, 231, 221, 0), rgba(233, 231, 221, 0.3), rgba(233, 231, 221, 0));
-}
 
-/* small technical data strip used under a few blocks */
-.block__data {
-  margin-top: 24px;
-  display: flex;
-  gap: 26px;
-  font-family: var(--font-mono);
-  font-size: 8px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: rgba(154, 171, 146, 0.5);
+.block--hero .block__sub {
+  font: 400 clamp(16px, 1.22vw, 22px) / 1.45 var(--font-display);
+  letter-spacing: 0.005em;
+  text-transform: none;
+  max-width: min(39vw, 47ch);
+  text-wrap: balance;
+  margin: 16px 0 0;
 }
-.block--right .block__data {
-  justify-content: flex-end;
+.block--top .block__title {
+  font-size: clamp(25px, 2.68vw, 49px);
+  letter-spacing: .02em;
 }
-.block--center .block__data,
-.block--top .block__data {
-  justify-content: center;
+.block--left .block__title, .block--right .block__title {
+  font-size: clamp(26px, 3.05vw, 54px);
+  line-height: 1.02;
 }
-.block__data i {
-  font-style: normal;
-  display: block;
-  color: rgba(233, 231, 221, 0.75);
-  letter-spacing: 0.16em;
-  margin-top: 5px;
-  font-size: 9.5px;
-}
+.block[data-scene="roots"] { max-width: min(26vw, 360px); }
+.block[data-scene="dna"] { max-width: 23vw; }
+.block--center .block__title { font-size: clamp(30px, 4.12vw, 68px); }
+.block--center .block__body { max-width: 47ch; }
 
-@media (max-width: 900px) {
-  .block--hero { max-width: 84vw; bottom: clamp(120px, 24vh, 240px); }
-  .block--left,
-  .block--left-low { max-width: 78vw; }
-  .block--right {
-    right: var(--gut);
-    left: var(--gut);
-    text-align: left;
-    max-width: 78vw;
-    top: auto;
-    bottom: clamp(110px, 22vh, 220px);
-  }
-  .block--right .block__kicker { justify-content: flex-start; }
-  .block--right .block__body { margin-left: 0; }
-  .block--right .block__rule { margin-left: 0; background: linear-gradient(90deg, rgba(233,231,221,0.26), rgba(233,231,221,0)); }
-  .block--right .block__data { justify-content: flex-start; }
-}
-
-/* Keep the lit fibres visible beside the captions. */
-.block:is([data-scene="roots"], [data-scene="dna"], [data-scene="signal"]) .block__title {
-  font-size: clamp(23px, 3.12vw, 54px);
-  color: rgba(233, 231, 221, 0.84);
-}
-.block[data-scene="roots"] { max-width: min(23vw, 340px); }
-/* The moving leaders are decorative. Read their contents once in story order. */
 .uptake-description {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
-  padding: 0;
   margin: 0;
+  padding: 0;
 }
-@media (max-width: 900px), (max-aspect-ratio: 6/5) {
-  .block:is([data-scene="roots"], [data-scene="dna"], [data-scene="signal"]) {
-    top: max(58px, 9vh);
+@media (max-aspect-ratio: 6/5) {
+  .block:is([data-scene="roots"], [data-scene="dna"], [data-scene="signal"], [data-scene="growth"]) {
+    top: max(59px, 8.6vh);
     left: var(--gut);
     right: auto;
     bottom: auto;
     transform: none;
-    max-width: 78vw;
+    max-width: 81vw;
     text-align: left;
   }
-  .block[data-scene="roots"] .block__kicker,
-  .block[data-scene="roots"] .block__data { justify-content: flex-start; }
-  .block:is([data-scene="roots"], [data-scene="dna"]) .block__body {
-    line-height: 1.42;
-    margin: 9px 0 0;
-  }
-  .block:is([data-scene="roots"], [data-scene="dna"]) .block__data { margin-top: 10px; }
-}
-@media (max-height: 550px) and (orientation: landscape) {
-  .block:is([data-scene="roots"], [data-scene="dna"], [data-scene="signal"]) {
-    top: 33%;
-    max-width: 27vw;
-  }
-  .block[data-scene="roots"] { left: auto; right: 7vw; }
-}
-
-/* The enlarged seed fills the middle of portrait screens during pullback. */
-@media (max-aspect-ratio: 1/1), (max-width: 740px) {
+  .block--right .block__kicker { justify-content: flex-start; }
+  .block--right .block__body { margin-left: 0; }
+  .block--left .block__title, .block--right .block__title { font-size: clamp(22px, 5.8vw, 35px); }
+  .block--left .block__title br, .block--right .block__title br { display: none; }
+  .block--left .block__title span + span::before,
+  .block--right .block__title span + span::before { content: ' '; }
+  .block__body { margin-top: 8px; line-height: 1.35; font-size: clamp(14px, 3.7vw, 17px); }
+  .block__kicker { margin-bottom: 9px; }
   .block[data-scene="grain"] {
     top: 50%;
     bottom: auto;
@@ -261,9 +210,28 @@
   .block[data-scene="grain"] .block__kicker,
   .block[data-scene="grain"] .block__sub { display: none; }
   .block[data-scene="grain"] .block__title {
-    margin: 0;
-    font-size: 14px;
+    font-size: 15px;
     letter-spacing: 0.16em;
     white-space: nowrap;
   }
+}
+@media (max-aspect-ratio: 93/100) {
+  .block--hero {
+    top: max(66px, 10vh);
+    bottom: auto;
+    max-width: 90vw;
+  }
+  .block--hero .block__title { font-size: 13.05vw; }
+  .block--hero .block__sub { max-width: min(87vw, 41ch); margin-top: 10px; font-size: clamp(14px, 3.8vw, 18px); }
+  .block--hero .block__rule { display: none; }
+  .block--top { top: max(64px, 10.5vh); }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .block--hero { bottom: 22vh; }
+  .block--hero .block__sub { font-size: 14px; margin-top: 8px; max-width: 43vw; }
+  .block--hero .block__rule { display: none; }
+  .block__body { font-size: 13px; margin-top: 8px; }
+  .block--top { top: 14vh; }
+  .block--top .block__title { font-size: 20px; }
+  .block--left .block__title, .block--right .block__title { font-size: 21px; }
 }

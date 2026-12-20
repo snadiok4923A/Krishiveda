@@ -93,16 +93,6 @@ export default function Overlay() {
             )}
             {b.sub ? <p className="block__sub">{b.sub}</p> : null}
             {b.rule ? <span className="block__rule" /> : null}
-            {b.data ? (
-              <div className="block__data">
-                {b.data.map((d) => (
-                  <span key={d.k}>
-                    {d.k}
-                    <i>{d.v}</i>
-                  </span>
-                ))}
-              </div>
-            ) : null}
           </div>
         </div>
       ))}

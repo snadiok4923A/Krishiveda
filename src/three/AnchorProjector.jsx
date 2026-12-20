@@ -43,11 +43,16 @@ export default function AnchorProjector({ roots }) {
         e = { x: 0, y: 0, fade: 0, front: false, depth: 0 }
         anchorScreen.set(c.id, e)
       }
-      const start = c.nutrient && compact ? 0.617 : c.win[0]
+      const split = c.portraitWin && w / h <= 0.93
+      const win = split ? c.portraitWin : c.win
+      const start = c.nutrient && compact ? 0.617 : win[0]
       // Anatomy labels stay visible once the seed is in view.
+      const stage = c.group === 'shoot' && !c.variant
+      const fadeIn = stage || split ? 0.008 : c.nutrient ? 0.013 : 0.016
+      const fadeOut = stage || split ? 0.009 : c.nutrient ? 0.019 : 0.021
       let fade = c.group === 'grain'
-        ? smoothstep(start, c.win[1], rigState.pullback)
-        : fadeWindow(p, start, c.win[1], c.nutrient ? 0.013 : 0.02, c.nutrient ? 0.019 : 0.026)
+        ? smoothstep(start, win[1], rigState.pullback)
+        : fadeWindow(p, start, win[1], fadeIn, fadeOut)
 
       if (fade < 0.002) {
         e.fade = 0
@@ -95,7 +100,7 @@ export default function AnchorProjector({ roots }) {
         fade *= smoothstep(0.08, 0.22, Math.min(e.y / h, 1 - e.y / h))
       }
       // The camera can still be returning from a deep zoom on reverse scroll.
-      if (c.nutrient) fade *= smoothstep(8, 36, Math.min(e.x, w - e.x, e.y, h - e.y))
+      if (c.nutrient || stage) fade *= smoothstep(8, 36, Math.min(e.x, w - e.x, e.y, h - e.y))
       e.fade = fade
       /* a little slack outside the viewport so leaders can still swing in */
       e.front =

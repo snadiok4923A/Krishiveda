@@ -55,7 +55,7 @@ export default function Atmosphere({ profile }) {
 
     const air = envState.atmo * (1 - smootherstep(0.515, 0.55, p))
     const dens = Math.min(envState.particleDensity, 1)
-    dustMat.uniforms.uOpacity.value = (0.2 + 0.48 * dens) * air
+    dustMat.uniforms.uOpacity.value = (0.11 + 0.28 * dens) * air
     dust.visible = air > 0.01
   })
 

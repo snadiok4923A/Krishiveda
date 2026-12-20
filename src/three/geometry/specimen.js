@@ -72,6 +72,25 @@ export function buildSpecimen({ radial, leafSegments, seed }) {
     heading: stems[0].getPointAt(1),
     flowering,
     maturity,
+    market: flowering,
+    varieties: maturity,
   }
-  return { culms: join(culms), leaves: join(leaves), panicleStems, grains, anchors }
+
+  // Pick a vertex on the midrib before merging the blades. Keep its flex
+  // vector to project the exact same wind displacement as the vertex shader.
+  const markers = [
+    ['disease', 9, 0.68], ['pests', 2, 0.64], ['water', 13, 0.61],
+    ['weather', 7, 0.68], ['humidity', 8, 0.76], ['nutrients', 15, 0.94],
+  ].map(([id, index, t]) => {
+    const g = leaves[index].attributes
+    const cols = g.position.count / (leafSegments + 13)
+    const i = Math.round(t * (leafSegments + 12)) * cols + Math.floor(cols / 2)
+    const rest = new THREE.Vector3().fromBufferAttribute(g.position, i)
+    const arm = new THREE.Vector3().fromBufferAttribute(g.aFlex, i)
+    const phase = g.aPhase.getX(i)
+    const give = 0.91 + 0.16 * g.aAge.getX(i) + 0.09 * Math.cos(phase)
+    anchors[id] = rest.clone()
+    return { point: anchors[id], rest, arm, give, phase }
+  })
+  return { culms: join(culms), leaves: join(leaves), panicleStems, grains, anchors, markers }
 }

@@ -15,7 +15,6 @@ import CameraRig, { rigState } from "./CameraRig";
 import Atmosphere from "./Atmosphere";
 import FieldBackdrop from "./FieldBackdrop";
 import PaddyPlant from "./PaddyPlant";
-import SystemNodes from "./SystemNodes";
 import SoilWorld from "./SoilWorld";
 import RootSystem from "./RootSystem";
 import Genome from "./Genome";
@@ -81,7 +80,6 @@ function Scene({ profile, onReady }) {
                 <Genome profile={profile} roots={roots} />
             </PaddyPlant>
             <RiceGrain profile={profile} />
-            <SystemNodes />
             <AnchorProjector roots={roots} />
         </>
     );
