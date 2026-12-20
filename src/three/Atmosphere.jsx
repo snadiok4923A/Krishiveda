@@ -25,7 +25,7 @@ export default function Atmosphere({ profile }) {
     () =>
       makePointsMaterial({
         colorA: PALETTE.bone,
-        colorB: PALETTE.lime,
+        colorB: '#d5c89d',
         size: profile.isMobile ? 0.014 : 0.011,
         opacity: 0.3,
         drift: 0.11,
@@ -55,7 +55,7 @@ export default function Atmosphere({ profile }) {
 
     const air = envState.atmo * (1 - smootherstep(0.515, 0.55, p))
     const dens = Math.min(envState.particleDensity, 1)
-    dustMat.uniforms.uOpacity.value = (0.11 + 0.28 * dens) * air
+    dustMat.uniforms.uOpacity.value = (0.078 + 0.20 * dens) * air
     dust.visible = air > 0.01
   })
 

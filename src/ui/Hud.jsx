@@ -1,30 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { CHAPTERS } from '../data/story'
-import { CAM_TARGET } from '../data/camera'
-import { envState } from '../lib/env'
 import { scroll } from '../lib/scroll'
-import { sampleVecTrack } from '../lib/math'
-
-/**
- * The instrument frame that stays with you for the whole descent: wordmark,
- * chapter readout, progress rail and a little honest telemetry (the numbers are
- * the real camera depth and the real light values driving the scene).
- *
- * It runs its own rAF loop and writes to the DOM directly — a HUD that re-rendered
- * React sixty times a second would be the one thing in this page dropping frames.
- */
-
-const focus = {
-  x: 0,
-  y: 0,
-  z: 0,
-  set(x, y, z) {
-    this.x = x
-    this.y = y
-    this.z = z
-    return this
-  },
-}
 
 export default function Hud({ ready }) {
   const fill = useRef()
@@ -33,13 +9,10 @@ export default function Hud({ ready }) {
   const chapId = useRef()
   const chapName = useRef()
   const cue = useRef()
-  const depth = useRef()
-  const light = useRef()
-  const signal = useRef()
 
   useEffect(() => {
     let raf = 0
-    const last = { p: -1, chapter: -1, cue: -1, depth: '', light: '', signal: '' }
+    const last = { p: -1, chapter: -1, cue: -1 }
 
     const loop = () => {
       raf = requestAnimationFrame(loop)
@@ -50,23 +23,6 @@ export default function Hud({ ready }) {
         const pct = `${(p * 100).toFixed(2)}%`
         fill.current.style.height = pct
         knob.current.style.top = pct
-
-        sampleVecTrack(CAM_TARGET, p, focus)
-        const d = `${focus.y >= 0 ? '+' : '−'}${Math.abs(focus.y).toFixed(2)} M`
-        if (d !== last.depth) {
-          last.depth = d
-          depth.current.textContent = d
-        }
-        const l = `${Math.round(envState.sun * 100)}%`
-        if (l !== last.light) {
-          last.light = l
-          light.current.textContent = l
-        }
-        const s = envState.bio.toFixed(2)
-        if (s !== last.signal) {
-          last.signal = s
-          signal.current.textContent = s
-        }
       }
 
       const c = scroll.chapter
@@ -138,16 +94,9 @@ export default function Hud({ ready }) {
         <span className="hud__cue-label">Scroll to explore</span>
       </div>
 
-      <div className="hud__telemetry">
-        <span>
-          Depth <b ref={depth}>+1.22 M</b>
-        </span>
-        <span>
-          Sunlight <b ref={light}>100%</b>
-        </span>
-        <span>
-          Bio signal <b ref={signal}>0.00</b>
-        </span>
+      <div className="hud__specimen">
+        <i>Oryza sativa</i>
+        <span>Schematic · not to scale</span>
       </div>
     </div>
   )

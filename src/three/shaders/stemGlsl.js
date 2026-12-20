@@ -122,7 +122,7 @@ void main() {
     col += uFlowColor * pulse * uFlow;
   }
 
-  col = mix(uFogColor, col, uFade);
+  col = mix(uFogColor, gradeShoot(col), uFade);
   col = applyFog(col);
   gl_FragColor = vec4(col, 1.0);
 }

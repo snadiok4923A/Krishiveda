@@ -206,9 +206,9 @@
   100% { transform: translateY(7px); opacity: 0; }
 }
 
-/* ---------- telemetry (bottom right) ---------- */
+/* ---------- specimen (bottom right) ---------- */
 
-.hud__telemetry {
+.hud__specimen {
   position: absolute;
   bottom: clamp(18px, 3vh, 40px);
   right: var(--gut);
@@ -221,14 +221,15 @@
   color: #9cab98;
   text-transform: uppercase;
 }
-.hud__telemetry b {
+.hud__specimen i {
+  text-transform: none;
   font-weight: 400;
   color: #dedfd2;
 }
 
 @media (max-width: 760px) {
   .hud__tag,
-  .hud__telemetry {
+  .hud__specimen {
     display: none;
   }
   .hud__rail {

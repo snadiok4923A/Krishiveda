@@ -46,11 +46,11 @@ void main() {
     return;
   }
   float above = smoothstep(-0.22, 0.0, cameraPosition.y);
-  vec3 haze = mix(vec3(0.009, 0.025, 0.018), vec3(0.002, 0.007, 0.006),
+  vec3 haze = mix(vec3(0.0028, 0.0034, 0.0036), vec3(0.00048, 0.00061, 0.00072),
                   smoothstep(0.0, 0.62, vDir.y));
   float beam = pow(max(0.0, dot(normalize(vDir), normalize(vec3(-0.14, 0.31, -1.0)))), 18.0);
-  haze += vec3(0.017, 0.024, 0.011) * beam;
-  haze += vec3(0.002) * snoise(vDir * vec3(4.0, 6.0, 4.0) + uTime * 0.008);
+  haze += vec3(0.0023, 0.0022, 0.0019) * beam;
+  haze += vec3(0.00052) * snoise(vDir * vec3(4.0, 6.0, 4.0) + uTime * 0.008);
   if (above == 1.0) {
     gl_FragColor = vec4(haze, 1.0);
     return;

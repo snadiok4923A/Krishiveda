@@ -75,6 +75,6 @@ void main() {
   vec3 col = hull * (vec3(0.18, 0.19, 0.16) + vec3(1.32, 1.21, 0.94)*soft*mix(0.19,1.0,shadow) + 1.14*uSunColor*uSunI*back);
   col += vec3(1.0, 0.95, 0.68) * (0.20*spec*shadow + (0.045 + 0.35*back)*rim);
   col *= vExposure * (0.49 + 0.51*smoothstep(0.0, 0.39, t));
-  gl_FragColor = vec4(applyFog(mix(uFogColor, col, uFade)), 1.0);
+  gl_FragColor = vec4(applyFog(mix(uFogColor, gradeShoot(col), uFade)), 1.0);
 }
 `;

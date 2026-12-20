@@ -21,13 +21,13 @@ function layout(c, view, ax, ay, width, height, cell) {
     ey = h * (lower ? 0.78 : 0.272)
     y = lower ? ey + 9 : ey - height - 9
     tx = left ? x : x + width
-  } else if (portrait && (c.variant === 'tool' || c.nutrient || (c.group === 'dna' && c.row !== 1))) {
+  } else if (portrait && (c.variant === 'anatomy' || c.nutrient || (c.group === 'dna' && c.row !== 1))) {
     // On phones, run the line along the outside of the text. This leaves
     // room for the note even when the plant fills the width of the screen.
     const upper = c.row < 2
     x = left ? inset : w - inset - width
     if (c.nutrient) ey = h * [0.30, 0.503, 0.693][c.row]
-    else if (c.group === 'dna') ey = h * (upper ? 0.408 : 0.79)
+    else if (c.group === 'dna') ey = h * (upper ? 0.40 : 0.81)
     else ey = h * (upper ? 0.32 : 0.76)
     tx = left ? x : x + width
     y = upper ? ey - height - 7 : ey + 7
@@ -39,15 +39,15 @@ function layout(c, view, ax, ay, width, height, cell) {
       ey = h * (upper ? (portrait ? 0.206 : 0.24) : (portrait ? 0.708 : 0.68))
     } else if (c.group === 'dna') {
       edge = portrait ? 0.29 : (left ? 0.448 : 0.187)
-      ey = h * (portrait ? 0.605 : 0.215 + 0.275 * c.row)
+      ey = h * (portrait ? 0.605 : 0.19 + 0.305 * c.row)
     } else if (c.nutrient) {
       edge = Math.max(0.23, 0.5 - 0.5 * h / w)
       ey = h * (0.226 + 0.247 * c.row)
-    } else if (c.variant === 'tool') {
-      edge = Math.max(0.274, 0.5 - 0.45 * h / w)
+    } else if (c.variant === 'anatomy') {
+      edge = Math.max(0.298, 0.5 - 0.42 * h / w)
       ey = h * (0.28 + 0.175 * c.row)
     } else {
-      edge = 0.294
+      edge = 0.315
       ey = h * (c.id === 'germination' ? 0.68 : c.id === 'heading' ? 0.58 : 0.39)
     }
     const gap = portrait ? 6 : 11
@@ -115,11 +115,11 @@ export default function Callouts() {
     <div className="callouts" aria-hidden="true">
       <svg className="callouts__svg">
         {CALLOUTS.map((c, i) => (
-          <g key={c.id} className={`co-g co-g--${c.nutrient ? 'uptake' : c.group}`} ref={put(i, 'g')}>
+          <g key={c.id} data-tone={c.tone} className={`co-g co-g--${c.nutrient ? 'uptake' : c.group}`} ref={put(i, 'g')}>
             <path pathLength="1" strokeDasharray="1" ref={put(i, 'path')} />
             <g ref={put(i, 'pin')}>
-              <circle className="co-anchor" r="4" />
-              <circle className="co-core" r="1.3" />
+              <circle className="co-anchor" r="3.2" />
+              <circle className="co-core" r="0.95" />
             </g>
           </g>
         ))}

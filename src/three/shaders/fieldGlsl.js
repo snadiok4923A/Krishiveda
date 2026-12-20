@@ -35,8 +35,12 @@ void main() {
   if (aPart > 2.5) tissue = mix(vec3(0.14, 0.144, 0.035), vec3(0.19, 0.134, 0.042), uMature);
   vec3 lit = tissue * illumination * aShade * aTint;
   float mist = smoothstep(2.8, 12.0, -mv.z);
-  vec3 air = mix(vec3(0.002, 0.006, 0.004), vec3(0.009, 0.028, 0.020), top);
-  vColor = mix(lit, air, 0.13 + 0.87 * mist) * (1.0 - 0.7 * uDepth);
+  vec3 air = mix(vec3(0.0012, 0.0016, 0.0016), vec3(0.0030, 0.0044, 0.0040), top);
+  // Suppress gold and green spill in the surrounding rows. Retain texture
+  // in the shadows and keep the far edge close to the charcoal horizon.
+  float luma = dot(lit, vec3(0.2126, 0.7152, 0.0722));
+  lit = 0.64 * mix(lit, vec3(luma), 0.44);
+  vColor = mix(lit, air, 0.18 + 0.82 * mist) * (1.0 - 0.7 * uDepth);
 }
 `
 

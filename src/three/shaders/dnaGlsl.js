@@ -1,4 +1,5 @@
 import { ENV_UNIFORMS } from './common'
+import { TWIST, RADIUS } from '../../data/helix'
 
 export const DNA_VERT = /* glsl */ `
 ${ENV_UNIFORMS}
@@ -10,18 +11,22 @@ uniform float uTwist;
 uniform float uHeat;
 attribute vec3 aNext;
 attribute vec4 aPath;
+attribute float aLane;
 varying vec4 vStyle;
 varying vec2 vLight;
+varying float vBridge;
 
 // Trace each fibre individually around the axis of its own bundle. Angular
 // interpolation lets the two sides wind without collapsing through the middle.
 vec3 fibre(float t, float id) {
   float phase = id*2.39996;
   float angle = 0.16 + mod(id, 2.0)*3.14159265;
-  angle += uTwist * (1.48 + 9.35*(t-0.5));
+  angle += uTwist * (1.48 + ${TWIST}*(t-0.5));
   float weave = phase + t*(18.0 + 4.5*cos(phase)) + 0.34*sin(37.0*t + id);
   float width = mix(0.019, 0.033, uTwist) * (0.70 + 0.29*sin(2.4*id));
-  float radius = mix(0.063, 0.237, uTwist) + width*cos(weave);
+  // Rungs meet the centre of each woven bundle.
+  if (aPath.z >= 0.0) width = 0.0;
+  float radius = mix(0.063, ${RADIUS}, uTwist) + width*cos(weave);
   float off = width*sin(weave);
   vec2 xz = vec2(radius*cos(angle) - off*sin(angle), radius*sin(angle) + off*cos(angle));
   xz += vec2(0.009*sin(t*9.0), 0.011*cos(t*8.0));
@@ -38,7 +43,9 @@ vec3 strand(float u, vec3 rest) {
   // The cross-strands fork from a backbone, then meet the opposing one.
   float f = u * smoothstep(0.25 + link*0.34, 0.76 + link*0.21, uTwist);
   vec3 point = mix(fibre(link, id), fibre(link, id+1.0), f);
-  point.yz += sin(3.14159*f) * vec2(0.029*sin(id+4.0*f), 0.016*cos(id*0.7+4.0*f));
+  // Two fine arms form a base pair, joined by short hydrogen bonds.
+  float spread = smoothstep(0.16, 0.43, min(f, 1.0-f));
+  point.y += aLane * 0.0095 * spread;
   return point;
 }
 
@@ -54,7 +61,8 @@ void main() {
   vec2 side = vec2(-dir.y, dir.x) / max(0.0000001, length(dir));
   float seed = fract(id*0.61803+0.26);
   float width = mix(0.00077, 0.00169, uHeat) * (0.68 + 0.63*seed);
-  if (bridge) width *= 0.74;
+  vBridge = bridge ? 1.0 : 0.0;
+  if (bridge) width = 0.00182;
   float pixel = 2.0 * max(0.01, -mv.z) / (uViewH * projectionMatrix[1][1]);
   float core = max(0.67*pixel, width);
   mv.xy += side * aPath.w * core * 5.5;
@@ -63,7 +71,7 @@ void main() {
   float light = mix(0.135, 0.88, front);
   float fade = (1.0-smoothstep(0.80,1.0,u)*(1.0-uGather));
   fade *= mix(1.0, smoothstep(0.0,0.067,u) * (1.0-smoothstep(0.93,1.0,u)), uGather);
-  if (bridge) fade = 0.51 * smoothstep(0.31+aPath.z*0.34,0.72+aPath.z*0.21,uTwist);
+  if (bridge) fade = 0.65 * smoothstep(0.31+aPath.z*0.34,0.72+aPath.z*0.21,uTwist);
   vStyle = vec4(aPath.w, u, seed, fade);
   vLight = vec2(light, min(1.0, width/(0.68*pixel)));
 }
@@ -75,6 +83,7 @@ uniform float uHeat;
 uniform float uOpacity;
 varying vec4 vStyle;
 varying vec2 vLight;
+varying float vBridge;
 void main() {
   float x = 5.5 * vStyle.x;
   float t = vStyle.y;
@@ -91,6 +100,13 @@ void main() {
   vec3 color = mix(vec3(0.33,0.267,0.17), amber, uHeat);
   float energy = mix(0.76, strength, uHeat) * (0.65+0.42*seed);
   float alpha = (core + aura) * energy * vStyle.w * uOpacity * vLight.y;
+  if (vBridge > 0.5) {
+    float bond = 1.0 - smoothstep(0.068, 0.087, abs(t-0.5));
+    vec3 base = mix(vec3(0.91, 0.38, 0.13), vec3(0.96, 0.63, 0.28), step(0.5, t));
+    color = mix(base, vec3(1.0, 0.85, 0.61), bond);
+    alpha = (core + aura) * (0.47 + 0.32 * strength) * (1.0 - 0.15 * bond)
+          * vStyle.w * uOpacity * vLight.y;
+  }
   gl_FragColor = vec4(color, alpha);
 }
 `

@@ -140,6 +140,10 @@ export const SHOOT_LIGHT = /* glsl */ `
 uniform vec3 uKeyLight;
 uniform mat4 uKeySpace;
 uniform highp sampler2DShadow uKeyDepth;
+vec3 gradeShoot(vec3 light) {
+  float luma = dot(light, vec3(0.2126, 0.7152, 0.0722));
+  return 0.90 * mix(light, vec3(luma), 0.17);
+}
 float keyVisibility(vec3 world, vec3 N) {
   vec3 q = (uKeySpace * vec4(world, 1.0)).xyz * 0.5 + 0.5;
   q.z -= 0.00125 + 0.0016 * (1.0 - abs(dot(N, uKeyLight)));

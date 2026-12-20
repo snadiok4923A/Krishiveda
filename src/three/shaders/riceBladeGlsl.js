@@ -99,6 +99,6 @@ void main() {
   float wax = pow(max(0.0, dot(N, normalize(uKeyLight+V))), 32.0);
   col += vec3(1.0, 0.96, 0.73) * (0.14*wax*shadow + (0.035 + 0.18*back)*(edge + 0.6*grazing));
   col *= shade * (1.0 - 0.77*uDepth);
-  gl_FragColor = vec4(applyFog(mix(uFogColor, col, uFade)), 1.0);
+  gl_FragColor = vec4(applyFog(mix(uFogColor, gradeShoot(col), uFade)), 1.0);
 }
 `;

@@ -1,13 +1,14 @@
 import * as THREE from 'three'
+import { PAIRS } from '../../data/helix'
 
 // Two vertices per sample give each 3D curve a soft subpixel edge. The rest
 // positions come directly from the living rootlets, not a particle cloud.
 export function buildDnaHelix(roots, low) {
   const { hairs, focus } = roots
-  const positions = [], next = [], paths = [], indices = []
+  const positions = [], next = [], paths = [], lanes = [], indices = []
   const steps = low ? 156 : 240
   const crossSteps = low ? 22 : 36
-  function ribbon(id, crossAt, samples) {
+  function ribbon(id, crossAt, samples, lane = 0) {
     const start = positions.length / 3
     const hair = hairs[id]
     for (let k = 0; k <= samples; k++) {
@@ -19,6 +20,7 @@ export function buildDnaHelix(roots, low) {
         positions.push(a.x, a.y, a.z)
         next.push(b.x, b.y, b.z)
         paths.push(u, id, crossAt, edge)
+        lanes.push(lane)
       }
       if (k > 0) {
         const i = start + 2*k
@@ -28,17 +30,18 @@ export function buildDnaHelix(roots, low) {
   }
   hairs.forEach((_, i) => ribbon(i, -1, steps))
 
-  // Each bridge grows from a specific filament to its opposite partner.
-  for (let j = 1; j <= 8; j++) {
-    for (let k = 0; k < 3; k++) {
-      const pair = (j * 3 + k) % (hairs.length / 2)
-      ribbon(pair * 2, j / 9 + 0.003 * (k - 1), crossSteps)
+  // Each pair meets at two (A–T) or three (G–C) fine parallel bonds.
+  PAIRS.forEach(({ t, bonds }, i) => {
+    const pair = i % (hairs.length / 2)
+    for (let k = 0; k < bonds; k++) {
+      ribbon(pair * 2, t, crossSteps, k - (bonds - 1) / 2)
     }
-  }
+  })
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
   geometry.setAttribute('aNext', new THREE.Float32BufferAttribute(next, 3))
   geometry.setAttribute('aPath', new THREE.Float32BufferAttribute(paths, 4))
+  geometry.setAttribute('aLane', new THREE.Float32BufferAttribute(lanes, 1))
   geometry.setIndex(indices)
   return geometry
 }
