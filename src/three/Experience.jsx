@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { PerformanceMonitor } from "@react-three/drei";
 import {
     EffectComposer,
     Bloom,
@@ -85,7 +84,11 @@ function Scene({ profile, onReady }) {
     );
 }
 
-function Post({ profile, degraded }) {
+function Post({ profile }) {
+    // Changing multisampling disposes the live composer and its render targets.
+    // Pick it once per device profile, capped by the GPU's sample count.
+    const maxSamples = useThree((state) => state.gl.capabilities.maxSamples);
+    const samples = Math.min(profile.tier === "low" ? 2 : 4, maxSamples);
     const post = profile.post;
     const bloom = post.bloom;
     const focus = useMemo(() => new Effect("FieldFocus", FIELD_FOCUS, {
@@ -104,18 +107,18 @@ function Post({ profile, degraded }) {
             : THREE.MathUtils.smoothstep(camera.position.y, 0, 0.46);
     });
     return (
-        <EffectComposer multisampling={degraded ? 0 : profile.tier === "low" ? 2 : 4} enableNormalPass={false}>
+        <EffectComposer multisampling={samples} enableNormalPass={false}>
             <primitive object={focus} />
             {bloom ? (
                 <Bloom
-                    intensity={degraded ? 0.18 : 0.26}
+                    intensity={0.26}
                     luminanceThreshold={0.55}
                     luminanceSmoothing={0.4}
                     radius={0.65}
                     mipmapBlur
                 />
             ) : null}
-            {post.ca && !degraded ? (
+            {post.ca ? (
                 <ChromaticAberration
                     offset={[0.0004, 0.0006]}
                     radialModulation
@@ -129,11 +132,10 @@ function Post({ profile, degraded }) {
 }
 
 export default function Experience({ profile, onReady }) {
-    const [degraded, setDegraded] = useState(false);
-
     return (
         <Canvas
             dpr={profile.dpr}
+            resize={{ scroll: false }}
             frameloop="always"
             camera={{
                 fov: 33,
@@ -142,7 +144,8 @@ export default function Experience({ profile, onReady }) {
                 position: [0.62, 1.3, 3.3],
             }}
             gl={{
-                antialias: profile.tier !== "low",
+                // Only the offscreen scene needs MSAA. The canvas gets a fullscreen pass.
+                antialias: false,
                 alpha: false,
                 powerPreference: "high-performance",
                 stencil: false,
@@ -155,13 +158,8 @@ export default function Experience({ profile, onReady }) {
                 scene.matrixWorldAutoUpdate = true;
             }}
         >
-            <PerformanceMonitor
-                bounds={() => [46, 61]}
-                flipflops={3}
-                onFallback={() => setDegraded(true)}
-            />
             <Scene profile={profile} onReady={onReady} />
-            <Post profile={profile} degraded={degraded} />
+            <Post profile={profile} />
         </Canvas>
     );
 }

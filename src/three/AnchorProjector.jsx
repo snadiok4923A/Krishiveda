@@ -98,7 +98,7 @@ export default function AnchorProjector({ roots }) {
       if (c.group === 'dna') {
         fade *= smoothstep(0.08, 0.22, Math.min(e.y / h, 1 - e.y / h))
       }
-      // The camera can still be returning from a deep zoom on reverse scroll.
+      // Fade labels as the tracked feature approaches the edge of the frame.
       if (c.nutrient || shoot) fade *= smoothstep(8, 36, Math.min(e.x, w - e.x, e.y, h - e.y))
       e.fade = fade
       /* a little slack outside the viewport so leaders can still swing in */

@@ -80,7 +80,6 @@ export default function App() {
 
       <div className="kv-vignette" />
       <FinalCta />
-      <div className="kv-grain" />
 
       <Preloader ready={painted} onDone={onDone} />
     </>

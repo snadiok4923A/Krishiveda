@@ -55,14 +55,12 @@ export default function Genome({ profile, roots }) {
     bundle.current.visible = opacity > 0.001
     if (!bundle.current.visible) return
 
-    // The damped camera may lag a fast scroll. Follow its actual depth so
-    // the same cluster stays in view on both the descent and the return.
+    // Track the same cluster at the lens depth in both directions.
     const a = roots.focus
     const travel = invlerp(a.y - 0.005, WORLD.dnaY, rigState.position.y)
     bundle.current.position.set(a.x, lerp(a.y, WORLD.dnaY, travel), a.z * (1 - travel))
     u.uFocus.value = rigState.focus
-    // A fast reverse scroll can put the lens below the roots for a few
-    // frames. Do not uncoil into detached hairs until it returns to the tips.
+    // Keep the fibres gathered while the lens is below the root tips.
     const collected = smootherstep(0, 0.16, travel)
     u.uHeat.value = Math.max(smootherstep(0.685, 0.756, p), collected)
     u.uGather.value = Math.max(smootherstep(FOLLOW_START, 0.756, p), collected)

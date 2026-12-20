@@ -10,7 +10,7 @@
 import Lenis from 'lenis'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { damp } from './math'
+import { clamp, damp } from './math'
 import { sceneProgress, trackProgress } from '../data/timeline'
 import { CHAPTERS } from '../data/story'
 
@@ -48,7 +48,11 @@ function chapterAt(p) {
 function tick(time, deltaMS) {
   if (lenis) lenis.raf(time * 1000)
   const dt = Math.min(deltaMS, 60) / 1000
-  scroll.p = damp(scroll.p, scroll.target, 9.5, dt)
+  // Ease once for the whole shot. Limit only large jumps (Home, End or
+  // dragging the scrollbar) so they still travel along the camera path.
+  const next = damp(scroll.p, scroll.target, 6.5, dt)
+  const maxStep = 1.5 * dt
+  scroll.p += clamp(next - scroll.p, -maxStep, maxStep)
   const c = chapterAt(scroll.p)
   if (c !== scroll.chapter) {
     scroll.chapter = c

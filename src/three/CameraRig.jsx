@@ -1,15 +1,14 @@
-import { useEffect } from 'react'
 import * as THREE from 'three'
 import { useThree, useFrame } from '@react-three/fiber'
 import { CAM_POS, CAM_TARGET, CAM_FOV, CAM_ROLL, PULLBACK, FOLLOW_END } from '../data/camera'
-import { sampleVecTrack, sampleTrack, damp } from '../lib/math'
+import { sampleVecTrack, sampleTrack } from '../lib/math'
 import { scroll } from '../lib/scroll'
 import { envState } from '../lib/env'
 
 /**
- * The camera is never animated directly — it samples the choreography tracks at
- * the current scroll position and eases toward that pose. Damping is what makes
- * a flicked scroll feel like a crane move instead of a cut.
+ * Sample the same eased progress as the meshes. Easing world coordinates a
+ * second time cuts across the camera path and can leave the lens underground
+ * after the roots have already disappeared on a fast reverse scroll.
  *
  * `rigState` is read by the postprocessing stack for its focus distance.
  */
@@ -23,75 +22,49 @@ export const rigState = {
 const DEG = Math.PI / 180
 const REF_ASPECT = 1.7
 
-const wantPos = new THREE.Vector3()
-const wantTgt = new THREE.Vector3()
-const curPos = new THREE.Vector3()
-const curTgt = new THREE.Vector3()
-
 export default function CameraRig({ mobile = false }) {
   const { camera, size } = useThree()
 
-  useEffect(() => {
-    /* land on the hero framing before the first frame is presented */
-    sampleVecTrack(CAM_POS, scroll.p, curPos)
-    sampleVecTrack(CAM_TARGET, scroll.p, curTgt)
-    const zoom = THREE.MathUtils.smoothstep(scroll.p, PULLBACK.start, PULLBACK.end)
-    curPos.z *= (PULLBACK.far / PULLBACK.near) ** zoom
-    camera.position.copy(curPos)
-    camera.lookAt(curTgt)
-  }, [camera])
-
-  useFrame((state, dt) => {
+  useFrame((state) => {
+    const { position: eye, target } = rigState
     const p = scroll.p
     const t = state.clock.elapsedTime
 
-    sampleVecTrack(CAM_POS, p, wantPos)
-    sampleVecTrack(CAM_TARGET, p, wantTgt)
+    sampleVecTrack(CAM_POS, p, eye)
+    sampleVecTrack(CAM_TARGET, p, target)
 
     const aspect = size.width / Math.max(size.height, 1)
     const portrait = 1 - THREE.MathUtils.smoothstep(aspect, 0.5, 0.85)
     const opening = portrait * (1 - THREE.MathUtils.smoothstep(p, 0.02, 0.14))
-    wantTgt.x *= 1 - 0.93 * opening
+    target.x *= 1 - 0.93 * opening
     const portraitRoots = portrait * THREE.MathUtils.smoothstep(p, 0.55, 0.59)
       * (1 - THREE.MathUtils.smoothstep(p, 0.66, 0.70))
     const portraitDna = (1 - THREE.MathUtils.smoothstep(aspect, 0.85, 1.2)) * THREE.MathUtils.smoothstep(p, 0.735, 0.82)
       * (1 - THREE.MathUtils.smoothstep(p, 0.88, 0.90))
-    wantTgt.x *= 1 - 0.92 * (portraitRoots + portraitDna)
+    target.x *= 1 - 0.92 * (portraitRoots + portraitDna)
 
     // Leave the top of a phone screen free for the genome caption.
-    wantTgt.y += 0.30 * portraitDna
+    target.y += 0.30 * portraitDna
 
     // Constant relative zoom speed in the middle of the shot.
     const zoom = THREE.MathUtils.smoothstep(p, PULLBACK.start, PULLBACK.end)
-    wantPos.z *= (PULLBACK.far / PULLBACK.near) ** zoom
+    eye.z *= (PULLBACK.far / PULLBACK.near) ** zoom
     if (mobile) {
       /* stand a little further back so the same story fits a narrow frame */
-      wantPos.x *= 1.04
-      wantPos.z *= 1 + 0.12 * (1 - zoom)
+      eye.x *= 1.04
+      eye.z *= 1 + 0.12 * (1 - zoom)
     }
 
     /* a breath of handheld float, strongest above ground */
     const air = (1 - envState.depth * 0.6) * (1 - zoom)
-    wantPos.x += Math.sin(t * 0.21) * 0.014 * air
-    wantPos.y += Math.cos(t * 0.17) * 0.011 * air
-    wantTgt.x += Math.sin(t * 0.13) * 0.006 * air
-
-    const k = 5.5
-    curPos.set(
-      damp(curPos.x, wantPos.x, k, dt),
-      damp(curPos.y, wantPos.y, k, dt),
-      damp(curPos.z, wantPos.z, k, dt)
-    )
-    curTgt.set(
-      damp(curTgt.x, wantTgt.x, k, dt),
-      damp(curTgt.y, wantTgt.y, k, dt),
-      damp(curTgt.z, wantTgt.z, k, dt)
-    )
+    eye.x += Math.sin(t * 0.21) * 0.014 * air
+    eye.y += Math.cos(t * 0.17) * 0.011 * air
+    target.x += Math.sin(t * 0.13) * 0.006 * air
 
     const roll = sampleTrack(CAM_ROLL, p)
-    camera.position.copy(curPos)
+    camera.position.copy(eye)
     camera.up.set(Math.sin(roll), Math.cos(roll), 0)
-    camera.lookAt(curTgt)
+    camera.lookAt(target)
 
     /* keep the horizontal field constant so portrait screens still see the
        whole plant rather than a crop of it */
@@ -115,17 +88,15 @@ export default function CameraRig({ mobile = false }) {
     const fit = THREE.MathUtils.smoothstep(p, PULLBACK.start, 0.946)
     const endFov = 33 + 9 * portrait
     fov = THREE.MathUtils.lerp(fov, endFov, fit)
-    camera.fov = damp(camera.fov, fov, 6, dt)
+    camera.fov = fov
     camera.updateProjectionMatrix()
 
-    rigState.position.copy(curPos)
-    rigState.target.copy(curTgt)
-    rigState.focus = curPos.distanceTo(curTgt)
-    // Use the actual damped lens position, including on reverse scroll.
+    rigState.focus = eye.distanceTo(target)
+    // Include the extra stand-off on narrow screens.
     rigState.pullback = p < FOLLOW_END ? 0 : THREE.MathUtils.clamp(
-      Math.log(curPos.z / PULLBACK.near) / Math.log(PULLBACK.far / PULLBACK.near), 0, 1
+      Math.log(eye.z / PULLBACK.near) / Math.log(PULLBACK.far / PULLBACK.near), 0, 1
     )
-  })
+  }, -1.5)
 
   return null
 }
