@@ -11,12 +11,13 @@ import Lenis from 'lenis'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { damp } from './math'
+import { sceneProgress, trackProgress } from '../data/timeline'
 import { CHAPTERS } from '../data/story'
 
 gsap.registerPlugin(ScrollTrigger)
 
 export const scroll = {
-  /** raw page progress from ScrollTrigger (already smoothed by Lenis) */
+  /** scene progress mapped from page distance (already smoothed by Lenis) */
   target: 0,
   /** cinematically damped progress — the value the 3D scene reads */
   p: 0,
@@ -48,7 +49,7 @@ function tick(time, deltaMS) {
   if (lenis) lenis.raf(time * 1000)
   const dt = Math.min(deltaMS, 60) / 1000
   scroll.p = damp(scroll.p, scroll.target, 9.5, dt)
-  const c = chapterAt(scroll.target)
+  const c = chapterAt(scroll.p)
   if (c !== scroll.chapter) {
     scroll.chapter = c
     chapterListeners.forEach((fn) => fn(c))
@@ -81,7 +82,7 @@ export function initScroll({ reducedMotion = false } = {}) {
     start: 'top top',
     end: 'bottom bottom',
     onUpdate: (self) => {
-      scroll.target = self.progress
+      scroll.target = sceneProgress(self.progress)
       scroll.v = self.getVelocity()
       scroll.dir = self.direction
     },
@@ -106,7 +107,7 @@ export function destroyScroll() {
 export function scrollToProgress(p, { immediate = false } = {}) {
   if (!lenis) return
   const max = document.documentElement.scrollHeight - window.innerHeight
-  lenis.scrollTo(Math.max(0, Math.min(1, p)) * max, {
+  lenis.scrollTo(trackProgress(Math.max(0, Math.min(1, p))) * max, {
     immediate,
     duration: immediate ? 0 : 1.6,
   })

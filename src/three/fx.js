@@ -4,7 +4,6 @@ import { PALETTE, C, plantU } from './materials'
 import { POINTS_VERT, POINTS_FRAG } from './shaders/pointsGlsl'
 import { STRAND_VERT, STRAND_FRAG } from './shaders/strandGlsl'
 import { DNA_VERT, DNA_FRAG } from './shaders/dnaGlsl'
-import { MICRO_VERT, MICRO_FRAG } from './shaders/microGlsl'
 
 /* Additive / particle materials: everything that glows rather than reflects. */
 
@@ -85,15 +84,4 @@ export function makeDnaMaterial(height) {
     uTwist: { value: 0 },
     uHeat: { value: 0 },
   }, { side: THREE.DoubleSide, forceSinglePass: true })
-}
-
-export function makeMicroMaterial({ opacity = 0.4 } = {}) {
-  return fx(MICRO_VERT, MICRO_FRAG, {
-    uColorA: { value: C('#2a6d63') },
-    uColorB: { value: C(PALETTE.bio) },
-    uOpacity: { value: opacity },
-    uAmp: { value: 0.045 },
-    uSpeed: { value: 1.6 },
-    uWander: { value: 0.5 },
-  })
 }

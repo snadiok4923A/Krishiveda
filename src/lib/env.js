@@ -99,7 +99,6 @@ const AMBIENT_I = [
 export const envState = {
     sun: 0.48,
     soil: 0,
-    bio: 0,
     depth: 0,
     atmo: 1,
     particleDensity: 0.25,
@@ -122,7 +121,6 @@ export function updateEnv(p, elapsed) {
 
     envState.sun = envU.uSunI.value;
     envState.soil = envU.uSoilLight.value;
-    envState.bio = envU.uBioLight.value;
     envState.depth = depth;
     envState.atmo = 1 - smootherstep(0.5, 0.66, p);
     /* particles thicken steadily as the story gets more biological */

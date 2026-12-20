@@ -105,9 +105,10 @@ export function buildGrainHeads(stems, radial, rng) {
       spikelets(branch, 0.13 + 0.115 * rng(), 0.66 + 1.71 * index)
     })
     spikelets(axis, 0.63, 0.72)
+    return axis
   }
 
-  head(stems[0], 0.63, 0.812, -0.003, upper)
+  const axis = head(stems[0], 0.63, 0.812, -0.003, upper)
   head(stems[1], 0.43, 0.622, 0.116, lower)
   const panicleStems = mergeGeometries(tubes)
   tubes.forEach(g => g.dispose())
@@ -117,10 +118,10 @@ export function buildGrainHeads(stems, radial, rng) {
     rand: new Float32Array(rand),
     exposure: exposure(centres),
   }
-  // Use actual grain centres for the two close-up labels on the orbit.
-  const nearest = target => centres.reduce((a, b) =>
+  // Mark a branch junction on the main axis and a real grain on the near side.
+  const panicle = axis.getPoint(upper[4][0])
+  const target = v(0.56, 1.98, -0.17)
+  const paddy = centres.reduce((a, b) =>
     b.distanceToSquared(target) < a.distanceToSquared(target) ? b : a)
-  const flowering = nearest(v(0.56, 1.98, -0.17))
-  const maturity = nearest(v(-0.08, 1.99, -0.03))
-  return { panicleStems, grains, flowering, maturity }
+  return { panicleStems, grains, panicle, paddy }
 }

@@ -1,61 +1,44 @@
 import { NUTRIENTS } from './story'
 import { helixPoint } from './helix'
 
-// Rice growth stages and grain anatomy
+// Rice shoot and grain anatomy
 // https://rice.ucanr.edu/files/288549.pdf
 // https://www.fao.org/4/a0869t/a0869t.pdf#page=136
 // https://ricetoday.irri.org/25149-2/
-//
-// Surface features are marked on the relevant blade. Individual stomata
-// and cells are microscopic, so the labels describe their location and role.
-const structures = [
-  ['panicle', 'left', 0, 'gold', 'Panicle', 'Branched flower head bearing spikelets.'],
-  ['blade', 'left', 1, 'sage', 'Leaf blade', 'Captures light for photosynthesis.'],
-  ['midrib', 'left', 2, 'aqua', 'Midrib', 'The central vein supports the blade.'],
-  ['veins', 'left', 3, 'blue', 'Leaf veins', 'Xylem carries water. Phloem carries sugars.'],
-  ['flag', 'right', 0, 'sage', 'Flag leaf', 'Supplies sugars to developing grains.'],
-  ['cuticle', 'right', 1, 'lilac', 'Cuticle', 'A waxy layer limits water loss.'],
-  ['stomata', 'right', 2, 'aqua', 'Stomata', 'Leaf pores regulate gas exchange.'],
-  ['culm', 'right', 3, 'peach', 'Culm', 'The stem supports the panicle.'],
-]
 
+// The specimen already bears grain. Follow visible parts of that shoot
+// in camera order, one at a time, with no intermediate overview.
 export const CALLOUTS = [
   {
-    id: 'germination', group: 'shoot', side: 'right', tone: 'blue',
-    code: 'Stage 01', label: 'Germination',
-    text: 'Water uptake restarts seed metabolism.',
-    win: [0.119, 0.155],
+    id: 'culm', group: 'shoot', side: 'right', tone: 'blue',
+    code: 'Part 01', label: 'Culm',
+    text: 'The stem supports the leaves and grain head.',
+    win: [0.112, 0.155],
   },
   {
-    id: 'tillering', group: 'shoot', side: 'right', tone: 'sage',
-    code: 'Stage 02', label: 'Tillering',
-    text: 'Buds at basal nodes form side shoots.',
+    id: 'tiller', group: 'shoot', side: 'right', tone: 'sage',
+    code: 'Part 02', label: 'Tiller',
+    text: 'A side shoot grows from the base of the plant.',
     win: [0.155, 0.196],
   },
   {
-    id: 'heading', group: 'shoot', side: 'right', tone: 'aqua',
-    code: 'Stage 03', label: 'Heading',
-    text: 'The panicle emerges from the flag leaf sheath.',
+    id: 'panicle', group: 'shoot', side: 'right', tone: 'aqua',
+    code: 'Part 03', label: 'Panicle',
+    text: 'Spikelets grow on branches of the panicle.',
     win: [0.196, 0.241],
   },
   {
-    id: 'flowering', group: 'shoot', side: 'left', tone: 'rose',
-    code: 'Stage 04', label: 'Flowering',
-    text: 'Anthers release pollen as each floret opens.',
+    id: 'paddy', group: 'shoot', side: 'left', tone: 'gold',
+    code: 'Part 04', label: 'Paddy grain',
+    text: 'A protective husk encloses the rice kernel.',
     win: [0.241, 0.28],
   },
   {
-    id: 'maturity', group: 'shoot', side: 'right', tone: 'gold',
-    code: 'Stage 05', label: 'Maturity',
-    text: 'Grain dry weight reaches its maximum.',
-    win: [0.28, 0.324],
+    id: 'flag', group: 'shoot', side: 'right', tone: 'sage',
+    code: 'Part 05', label: 'Flag leaf',
+    text: 'The top leaf supplies sugars to the grains.',
+    win: [0.28, 0.315],
   },
-
-  ...structures.map(([id, side, row, tone, label, text]) => ({
-    id, group: 'shoot', variant: 'anatomy', side, row, tone, label, text,
-    win: [0.332 + 0.006 * row, 0.439],
-    portraitWin: row % 2 === 0 ? [0.332, 0.385] : [0.385, 0.439],
-  })),
 
   ...NUTRIENTS.map(n => ({
     id: 'uptake-' + n.sym, group: 'plant', tone: n.tone, nutrient: n, label: n.name,

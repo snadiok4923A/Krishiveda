@@ -129,9 +129,12 @@ vec3 subsurfaceLight(vec3 N, vec3 V, float fres) {
 // is no visible horizon when the camera follows the fibres below the loam.
 export const SUBSOIL = /* glsl */ `
 vec3 subsoil(vec3 ray) {
-  float amber = smoothstep(0.73,0.82,uProgress) * (1.0 - smoothstep(0.878,0.91,uProgress));
-  float haze = 0.55 + 0.28 * snoise(normalize(ray) * 2.8);
-  return vec3(0.00064,0.00072,0.00065) + vec3(0.010,0.004,0.002) * amber * haze;
+  float genome = smoothstep(0.73,0.82,uProgress) * (1.0 - smoothstep(0.886,0.918,uProgress));
+  vec3 dir = normalize(ray);
+  float pool = pow(max(0.0, dot(dir, normalize(vec3(-0.12,0.14,-1.0)))), 9.0);
+  vec3 dusk = vec3(0.00039,0.00050,0.00077)
+            + vec3(0.00078,0.00110,0.00142) * pool * (0.89 + 0.11 * snoise(dir * 2.8));
+  return mix(vec3(0.00064,0.00072,0.00065), dusk, genome);
 }
 `
 
@@ -142,7 +145,9 @@ uniform mat4 uKeySpace;
 uniform highp sampler2DShadow uKeyDepth;
 vec3 gradeShoot(vec3 light) {
   float luma = dot(light, vec3(0.2126, 0.7152, 0.0722));
-  return 0.90 * mix(light, vec3(luma), 0.17);
+  // Lift the main shoot, rolling off the boost on sunlit grain edges.
+  float exposure = mix(1.17, 0.98, smoothstep(0.18, 0.90, luma));
+  return exposure * mix(light, vec3(luma), 0.17);
 }
 float keyVisibility(vec3 world, vec3 N) {
   vec3 q = (uKeySpace * vec4(world, 1.0)).xyz * 0.5 + 0.5;

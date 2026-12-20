@@ -6,29 +6,30 @@ import { clamp } from '../lib/math'
 
 // Keep text in stable columns. Only the two segments and their small end
 // ring follow the projected point on the moving plant.
+const shootHeight = { culm: 0.68, tiller: 0.52, panicle: 0.58, paddy: 0.39, flag: 0.43 }
+
 function layout(c, view, ax, ay, width, height, cell) {
   const { w, h } = view
   const left = c.side === 'left'
   const portrait = w / h <= (c.group === 'dna' ? 1.2 : 0.93)
-  const stage = c.group === 'shoot' && !c.variant
+  const shoot = c.group === 'shoot'
   const inset = Math.max(13, (portrait ? 0.04 : 0.055) * w) + (left ? 0 : 12)
   let x, y, tx, ey
-  if (stage && portrait) {
+  if (shoot && portrait) {
     // The lower shoot is in view during the first two steps. During the
     // close-up of the panicle the empty space is above it instead.
-    const lower = c.id === 'germination' || c.id === 'tillering'
+    const lower = c.id === 'culm' || c.id === 'tiller'
     x = left ? inset : w - inset - width
-    ey = h * (lower ? 0.78 : 0.272)
+    ey = h * (lower ? 0.78 : 0.255)
     y = lower ? ey + 9 : ey - height - 9
     tx = left ? x : x + width
-  } else if (portrait && (c.variant === 'anatomy' || c.nutrient || (c.group === 'dna' && c.row !== 1))) {
+  } else if (portrait && (c.nutrient || (c.group === 'dna' && c.row !== 1))) {
     // On phones, run the line along the outside of the text. This leaves
     // room for the note even when the plant fills the width of the screen.
     const upper = c.row < 2
     x = left ? inset : w - inset - width
     if (c.nutrient) ey = h * [0.30, 0.503, 0.693][c.row]
-    else if (c.group === 'dna') ey = h * (upper ? 0.40 : 0.81)
-    else ey = h * (upper ? 0.32 : 0.76)
+    else ey = h * (upper ? 0.40 : 0.81)
     tx = left ? x : x + width
     y = upper ? ey - height - 7 : ey + 7
   } else {
@@ -43,12 +44,9 @@ function layout(c, view, ax, ay, width, height, cell) {
     } else if (c.nutrient) {
       edge = Math.max(0.23, 0.5 - 0.5 * h / w)
       ey = h * (0.226 + 0.247 * c.row)
-    } else if (c.variant === 'anatomy') {
-      edge = Math.max(0.298, 0.5 - 0.42 * h / w)
-      ey = h * (0.28 + 0.175 * c.row)
     } else {
-      edge = 0.315
-      ey = h * (c.id === 'germination' ? 0.68 : c.id === 'heading' ? 0.58 : 0.39)
+      edge = c.id === 'flag' ? 0.225 : 0.275
+      ey = h * shootHeight[c.id]
     }
     const gap = portrait ? 6 : 11
     const lineEnd = Math.max(width + inset + gap, w * edge)
@@ -127,7 +125,7 @@ export default function Callouts() {
       {CALLOUTS.map((c, i) => (
         <div
           key={c.id}
-          className={`co co--${c.variant || (c.nutrient ? 'uptake' : c.group)}`}
+          className={`co co--${c.nutrient ? 'uptake' : c.group}`}
           data-side={c.side}
           data-row={c.row}
           ref={put(i, 'label')}

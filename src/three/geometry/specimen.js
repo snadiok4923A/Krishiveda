@@ -57,40 +57,32 @@ export function buildSpecimen({ radial, leafSegments, seed }) {
       },
     })
   })
+  const segments = leafSegments + 12
   const leaves = blades.map(([id, at, a, b, tip, width, roll, twist]) => {
     const origin = stems[id].getPointAt(at)
     return buildRiceBlade({
       origin, width, roll, twist, phase: rng() * Math.PI * 2,
       spine: new THREE.CubicBezierCurve3(origin, point(...a), point(...b), point(...tip)),
-      segments: leafSegments + 12, age: 1 - at * 0.85,
+      segments, age: 1 - at * 0.85,
     })
   })
-  const { panicleStems, grains, flowering, maturity } = buildGrainHeads(stems, radial, rng)
-  const anchors = {
-    germination: stems[1].getPointAt(0.09),
-    tillering: stems[2].getPointAt(0.86),
-    heading: stems[0].getPointAt(1),
-    flowering,
-    maturity,
-    panicle: flowering,
-    culm: stems[1].getPointAt(0.54),
-  }
+  const { panicleStems, grains, panicle, paddy } = buildGrainHeads(stems, radial, rng)
 
-  // Sample a vertex on the selected vein or blade surface. Keep its flex
-  // vector to project the exact same wind displacement as the vertex shader.
-  const markers = [
-    ['blade', 9, 0.68], ['midrib', 2, 0.64], ['veins', 13, 0.61, -2],
-    ['flag', 0, 0.72], ['cuticle', 7, 0.68, 2], ['stomata', 8, 0.76, -2],
-  ].map(([id, index, t, offset = 0]) => {
-    const g = leaves[index].attributes
-    const cols = g.position.count / (leafSegments + 13)
-    const i = Math.round(t * (leafSegments + 12)) * cols + Math.floor(cols / 2) + offset
-    const rest = new THREE.Vector3().fromBufferAttribute(g.position, i)
-    const arm = new THREE.Vector3().fromBufferAttribute(g.aFlex, i)
-    const phase = g.aPhase.getX(i)
-    const give = 0.91 + 0.16 * g.aAge.getX(i) + 0.09 * Math.cos(phase)
-    anchors[id] = rest.clone()
-    return { point: anchors[id], rest, arm, give, phase }
-  })
-  return { culms: join(culms), leaves: join(leaves), panicleStems, grains, anchors, markers }
+  // Sample the flag leaf midrib and use the same flex as its vertex shader.
+  const g = leaves[0].attributes
+  const cols = g.position.count / (segments + 1)
+  const i = Math.round(0.52 * segments) * cols + Math.floor(cols / 2)
+  const rest = new THREE.Vector3().fromBufferAttribute(g.position, i)
+  const arm = new THREE.Vector3().fromBufferAttribute(g.aFlex, i)
+  const phase = g.aPhase.getX(i)
+  const give = 0.91 + 0.16 * g.aAge.getX(i) + 0.09 * Math.cos(phase)
+  const flagFlex = { rest, arm, give, phase }
+  const anchors = {
+    culm: stems[1].getPointAt(0.22),
+    tiller: stems[2].getPointAt(0.86),
+    panicle,
+    paddy,
+    flag: rest.clone(),
+  }
+  return { culms: join(culms), leaves: join(leaves), panicleStems, grains, anchors, flagFlex }
 }

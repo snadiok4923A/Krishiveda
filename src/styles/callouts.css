@@ -52,11 +52,10 @@
 .co[data-side="left"] { text-align: right; }
 .co--dna { width: min(16.4vw, 242px); }
 .co--uptake { width: min(17vw, 236px); }
-.co--anatomy { width: min(18vw, 255px); }
-.co--shoot { width: min(19vw, 255px); }
+.co--shoot { width: min(16.5vw, 235px); }
 
 /* A feathered pocket of shade keeps pale letters legible over moving leaves. */
-.co--shoot::before, .co--anatomy::before {
+.co--shoot::before {
   content: '';
   position: absolute;
   inset: -42% -19%;
@@ -103,7 +102,7 @@
 }
 @media (max-aspect-ratio: 93/100) {
   .co--grain { width: 32vw; }
-  .co--anatomy, .co--uptake { width: 39vw; }
+  .co--uptake { width: 39vw; }
   .co--shoot { width: min(63vw, 295px); }
   .co--uptake[data-row="1"] { width: 26.5vw; }
   .co--uptake[data-row="1"]::before {
@@ -113,8 +112,8 @@
     z-index: -1;
     background: radial-gradient(ellipse, #020303 12%, transparent 74%);
   }
-  .co--anatomy[data-side="left"], .co--uptake[data-side="left"], .co--shoot[data-side="left"] { text-align: left; }
-  .co--anatomy[data-side="right"], .co--uptake[data-side="right"], .co--shoot[data-side="right"] { text-align: right; }
+  .co--uptake[data-side="left"], .co--shoot[data-side="left"] { text-align: left; }
+  .co--uptake[data-side="right"], .co--shoot[data-side="right"] { text-align: right; }
   .co__label { letter-spacing: .065em; }
   .co__text { line-height: 1.27; }
 }

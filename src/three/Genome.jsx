@@ -1,7 +1,6 @@
 import { useMemo, useRef, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { buildDnaHelix } from './geometry/dna'
-import { PALETTE } from './materials'
 import { makeDnaMaterial, makePointsMaterial } from './fx'
 import { cloud, randArray } from './objects'
 import { WORLD } from '../data/story'
@@ -18,7 +17,7 @@ export default function Genome({ profile, roots }) {
 
   const specks = useMemo(() => {
     const rng = makeRng(433)
-    const n = Math.round(profile.dnaAmbient * 0.3)
+    const n = Math.round(profile.dnaAmbient * 0.20)
     const pos = new Float32Array(n * 3)
     for (let i = 0; i < n; i++) {
       const r = 0.30 + Math.pow(rng(), 1.2) * 1.42
@@ -28,7 +27,7 @@ export default function Genome({ profile, roots }) {
       pos[i * 3 + 2] = Math.sin(a) * r
     }
     const mat = makePointsMaterial({
-      colorA: PALETTE.bio, colorB: '#60ad92', size: 0.006,
+      colorA: '#8ba3ac', colorB: '#d5c7ad', size: 0.006,
       opacity: 0, drift: 0.032, rise: 0.009, span: 2.8, flicker: 0.56, glow: 0.3,
     })
     return cloud(mat, {
@@ -69,7 +68,7 @@ export default function Genome({ profile, roots }) {
     u.uGather.value = Math.max(smootherstep(FOLLOW_START, 0.756, p), collected)
     u.uTwist.value = Math.max(smootherstep(0.739, 0.811, p), smootherstep(0.16, 0.94, travel))
     u.uOpacity.value = opacity * (1 + 1.7 * rigState.pullback)
-    specks.material.uniforms.uOpacity.value = 0.43 * fadeWindow(p, 0.756, 0.909, 0.056, 0.03)
+    specks.material.uniforms.uOpacity.value = 0.24 * fadeWindow(p, 0.756, 0.909, 0.056, 0.03)
     specks.visible = specks.material.uniforms.uOpacity.value > 0.001
   })
 

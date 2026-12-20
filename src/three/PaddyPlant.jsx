@@ -110,13 +110,11 @@ export default function PaddyPlant({ profile, children }) {
     leaf.uGust.value = wind * breeze(time)
     leaf.uFlutter.value = 0.105 * wind
 
-    if (p > 0.33 && p < 0.44) {
-      for (const { point, rest, arm, give, phase } of built.markers) {
-        const bend = give * (leaf.uGust.value + leaf.uFlutter.value * Math.sin(1.74 * time + phase))
-        point.crossVectors(leaf.uBendAxis.value, arm).multiplyScalar(bend).add(rest)
-      }
-    }
-    // Extend the upper plant into the maturity close-up, keeping roots fixed.
+    const { rest, arm, give, phase } = built.flagFlex
+    const bend = give * (leaf.uGust.value + leaf.uFlutter.value * Math.sin(1.74 * time + phase))
+    built.anchors.flag.crossVectors(leaf.uBendAxis.value, arm).multiplyScalar(bend).add(rest)
+
+    // Extend the upper plant into the grain close-up, keeping roots fixed.
     aerial.current.scale.y = 1 + 0.082 * plantU.uMature.value
     const fade = sampleTrack(PLANT_FADE, p)
     plantU.uFade.value = fade

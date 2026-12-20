@@ -44,21 +44,6 @@
   text-align: right;
 }
 
-.block--center {
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: min(88vw, 880px);
-  text-align: center;
-}
-
-.block--top {
-  left: 50%;
-  top: clamp(48px, 7.7vh, 122px);
-  transform: translateX(-50%);
-  width: min(90vw, 760px);
-  text-align: center;
-}
 
 /* --- inner typography --- */
 
@@ -72,11 +57,6 @@
   letter-spacing: 0.28em;
   text-transform: uppercase;
   color: #c9d9a3;
-}
-.block--right .block__kicker,
-.block--center .block__kicker,
-.block--top .block__kicker {
-  justify-content: center;
 }
 .block--right .block__kicker {
   justify-content: flex-end;
@@ -127,11 +107,6 @@
   color: #e4e8dc;
   max-width: 40ch;
 }
-.block--center .block__body,
-.block--top .block__body {
-  margin-left: auto;
-  margin-right: auto;
-}
 .block--right .block__body {
   margin-left: auto;
 }
@@ -161,18 +136,12 @@
   text-wrap: balance;
   margin: 16px 0 0;
 }
-.block--top .block__title {
-  font-size: clamp(25px, 2.68vw, 49px);
-  letter-spacing: .02em;
-}
 .block--left .block__title, .block--right .block__title {
   font-size: clamp(26px, 3.05vw, 54px);
   line-height: 1.02;
 }
 .block[data-scene="roots"] { max-width: min(26vw, 360px); }
 .block[data-scene="dna"] { max-width: 23vw; }
-.block--center .block__title { font-size: clamp(30px, 4.12vw, 68px); }
-.block--center .block__body { max-width: 47ch; }
 
 .uptake-description {
   position: absolute;
@@ -184,7 +153,7 @@
   padding: 0;
 }
 @media (max-aspect-ratio: 6/5) {
-  .block:is([data-scene="roots"], [data-scene="dna"], [data-scene="signal"], [data-scene="growth"]) {
+  .block:is([data-scene="roots"], [data-scene="dna"], [data-scene="signal"]) {
     top: max(59px, 8.6vh);
     left: var(--gut);
     right: auto;
@@ -224,14 +193,11 @@
   .block--hero .block__title { font-size: 13.05vw; }
   .block--hero .block__sub { max-width: min(87vw, 41ch); margin-top: 10px; font-size: clamp(14px, 3.8vw, 18px); }
   .block--hero .block__rule { display: none; }
-  .block--top { top: max(64px, 10.5vh); }
 }
 @media (max-height: 550px) and (orientation: landscape) {
   .block--hero { bottom: 22vh; }
   .block--hero .block__sub { font-size: 14px; margin-top: 8px; max-width: 43vw; }
   .block--hero .block__rule { display: none; }
   .block__body { font-size: 13px; margin-top: 8px; }
-  .block--top { top: 14vh; }
-  .block--top .block__title { font-size: 20px; }
   .block--left .block__title, .block--right .block__title { font-size: 21px; }
 }

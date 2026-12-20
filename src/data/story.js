@@ -1,12 +1,13 @@
+import { DESCENT_START } from './timeline'
+
 /* Narrative spine: chapters + the editorial text blocks pinned to progress. */
 
 export const CHAPTERS = [
   { at: 0.0, id: 'field', name: 'Paddy Field' },
-  { at: 0.085, id: 'growth', name: 'Growth Cycle' },
-  { at: 0.3, id: 'system', name: 'Shoot anatomy' },
-  { at: 0.44, id: 'descent', name: 'Soil Descent' },
+  { at: 0.085, id: 'shoot', name: 'Rice plant' },
+  { at: DESCENT_START, id: 'descent', name: 'Soil descent' },
   { at: 0.545, id: 'roots', name: 'Root Zone' },
-  { at: 0.7, id: 'signal', name: 'Cell nucleus' },
+  { at: 0.7, id: 'signal', name: 'Root cell' },
   { at: 0.79, id: 'dna', name: 'DNA structure' },
   { at: 0.9, id: 'grain', name: 'Seed Anatomy' },
   { at: 0.958, id: 'enter', name: 'Krishiveda' },
@@ -25,32 +26,15 @@ export const TEXT_BLOCKS = [
     in: null, out: [0.048, 0.082],
   },
   {
-    id: 'growth', layout: 'left', kicker: 'Rice development',
-    title: 'GROWTH STAGES',
-    body: 'Five stages of growth shown on a mature rice plant.',
-    in: [0.086, 0.108], out: [0.16, 0.18],
-  },
-  {
-    id: 'system', layout: 'top',
-    title: 'RICE SHOOT ANATOMY',
-    in: [0.317, 0.342], out: [0.417, 0.44],
-  },
-  {
-    id: 'descent', layout: 'center', kicker: 'Water and minerals',
-    title: 'BELOW THE SOIL',
-    body: 'Crown roots grow from nodes at the base of the stem. Lateral roots branch from them.',
-    in: [0.452, 0.477], out: [0.514, 0.54],
-  },
-  {
     id: 'roots', layout: 'right', kicker: 'Root zone',
     title: 'ROOT UPTAKE',
     body: 'Root hairs increase the surface area for absorption. Xylem carries water and dissolved ions to the shoot.',
     in: [0.561, 0.578], out: [0.606, 0.619],
   },
   {
-    id: 'signal', layout: 'left', kicker: 'Inside a root cell',
-    title: 'THE NUCLEUS',
-    body: 'In a root hair cell, the nucleus holds most of the DNA, organised into chromosomes.',
+    id: 'signal', layout: 'left', kicker: 'Root hair cell',
+    title: 'CELLULAR DNA',
+    body: 'A root hair is an extension of one cell. Most of that cell’s DNA lies in its nucleus.',
     in: [0.716, 0.742], out: [0.762, 0.786],
   },
   {
@@ -61,8 +45,8 @@ export const TEXT_BLOCKS = [
   },
   {
     id: 'grain', layout: 'left-low', kicker: 'Seed anatomy',
-    title: 'ORYZA SATIVA', titleSm: true,
-    sub: 'Longitudinal section of a rice grain',
+    title: 'RICE GRAIN', titleSm: true,
+    sub: 'The embryo carries DNA in its cells.',
     in: [0.898, 0.912], out: [0.917, 0.934],
   },
 ]

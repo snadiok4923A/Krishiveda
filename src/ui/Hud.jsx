@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { trackProgress } from '../data/timeline'
 import { CHAPTERS } from '../data/story'
 import { scroll } from '../lib/scroll'
 
@@ -20,7 +21,7 @@ export default function Hud({ ready }) {
 
       if (Math.abs(p - last.p) > 0.0004) {
         last.p = p
-        const pct = `${(p * 100).toFixed(2)}%`
+        const pct = `${(trackProgress(p) * 100).toFixed(2)}%`
         fill.current.style.height = pct
         knob.current.style.top = pct
       }
@@ -63,7 +64,7 @@ export default function Hud({ ready }) {
 
       <div className="hud__chapter">
         <span className="hud__chapter-id" ref={chapId}>
-          01 / 09
+          01 / {String(CHAPTERS.length).padStart(2, '0')}
         </span>
         <span className="hud__chapter-name" ref={chapName}>
           Paddy Field
@@ -78,7 +79,7 @@ export default function Hud({ ready }) {
             key={c.id}
             className="hud__tick"
             data-on={i === 0 ? '1' : '0'}
-            style={{ top: `${c.at * 100}%` }}
+            style={{ top: `${trackProgress(c.at) * 100}%` }}
             ref={(el) => {
               ticks.current[i] = el
             }}

@@ -39,7 +39,6 @@ export const PALETTE = {
     rootA: "#4c361e",
     rootB: "#9e7440",
     amber: "#c49050",
-    bio: "#52bfa8",
     lime: "#94b25c",
     bone: "#dedccd",
     hull: "#a6904e",

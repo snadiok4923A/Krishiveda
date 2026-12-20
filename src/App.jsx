@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { TRACK_HEIGHT } from './data/timeline'
 import Experience from './three/Experience'
 import Preloader from './ui/Preloader'
 import Hud from './ui/Hud'
@@ -13,7 +14,7 @@ import { PLATFORM_URL } from './lib/navigate'
  * The shell.
  *
  * Everything visible is a fixed layer; the only thing with height is
- * `#scroll-track`, which exists purely to give the page 1250vh of travel for the
+ * `#scroll-track`, which defines the travel distance for the
  * master ScrollTrigger to read. Scrolling is held until the preloader lifts so
  * the journey can never start half-way through.
  */
@@ -71,7 +72,7 @@ export default function App() {
         <Experience profile={profile} onReady={onReady} />
       </div>
 
-      <div id="scroll-track" />
+      <div id="scroll-track" style={{ height: TRACK_HEIGHT }} />
 
       <Overlay />
       <Callouts />
