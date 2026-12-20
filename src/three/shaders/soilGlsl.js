@@ -257,7 +257,9 @@ void main() {
     float gloss = smoothstep(0.34, 0.69, waterRaw) * pow(1.0 - clamp(dot(V, N), 0.0, 1.0), 2.0);
     col = col * mix(0.42, 0.15, rim) + vec3(0.018, 0.028, 0.021) * (0.24 + 0.7 * gloss);
     col *= 1.0 - 0.75 * vContact;
-    col = mix(col, vec3(0.006, 0.009, 0.006), smoothstep(2.0, 9.0, vFogDepth));
+    float nearCrown = 1.0 - smoothstep(0.65, 2.0, cameraPosition.y);
+    col *= mix(0.28, 0.84, nearCrown * (1.0 - rim));
+    col = mix(col, vec3(0.0011, 0.0016, 0.0014), smoothstep(2.0, 8.0, vFogDepth));
   }
   gl_FragColor = vec4(col, 1.0);
 }

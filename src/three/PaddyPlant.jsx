@@ -5,7 +5,7 @@ import { buildPaddyPlant } from './geometry/plant'
 import { buildGrainGeometry } from './geometry/panicle'
 import { makeRiceBladeMaterial, makeStemMaterial, makeSpikeletMaterial, PALETTE } from './materials'
 import { instanced, randArray } from './objects'
-import { PLANT_ROT, PLANT_Y, PLANT_SCALE, PLANT_FADE } from '../data/camera'
+import { PLANT_ROT, PLANT_SCALE, PLANT_FADE } from '../data/camera'
 import { sampleTrack, fadeWindow, makeRng } from '../lib/math'
 import { scroll } from '../lib/scroll'
 import { setSpace } from '../lib/anchors'
@@ -96,7 +96,6 @@ export default function PaddyPlant({ profile, children }) {
     const g = space.current
     if (!g) return
     g.rotation.y = sampleTrack(PLANT_ROT, p)
-    g.position.y = sampleTrack(PLANT_Y, p)
     const s = sampleTrack(PLANT_SCALE, p)
     g.scale.setScalar(s)
 

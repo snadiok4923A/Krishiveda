@@ -7,6 +7,11 @@ import { rigState } from './CameraRig'
 
 // Place the name behind the actual geometry so the turning grain occludes
 // the lettering. Leave the space between H and I under the cutaway.
+function widthRatio(aspect) {
+  const span = 0.565 + 0.29 * (1 - smootherstep(0.65, 1.48, aspect))
+  return Math.min(1.19, span * aspect)
+}
+
 export default function GrainWordmark() {
   const word = useRef()
   const texture = useMemo(() => {
@@ -24,16 +29,20 @@ export default function GrainWordmark() {
       const ctx = texture.image.getContext('2d')
       ctx.clearRect(0, 0, 3072, 512)
       ctx.font = '300 392px "Inter Tight", Arial, sans-serif'
-      ctx.letterSpacing = '23px'
+      ctx.letterSpacing = '49px'
       ctx.textBaseline = 'alphabetic'
-      ctx.fillStyle = '#e9e7dd'
+      const ink = ctx.createLinearGradient(0, 92, 0, 420)
+      ink.addColorStop(0, '#fff2cd')
+      ink.addColorStop(1, '#c6b892')
+      ctx.fillStyle = ink
       const height = ctx.measureText('H').actualBoundingBoxAscent
-      const gap = Math.min(0.36, 0.126 * window.innerHeight / window.innerWidth / 0.86)
+      const aspect = window.innerWidth / window.innerHeight
+      const gap = Math.min(0.374, 0.182 / widthRatio(aspect))
       for (const [i, half] of ['KRISH', 'IVEDA'].entries()) {
         const width = 1536 * (1 - gap)
         ctx.save()
         ctx.translate(i ? 3072 - width : 0, 256 + height / 2)
-        ctx.scale(width / (ctx.measureText(half).width - 23), 1)
+        ctx.scale(width / (ctx.measureText(half).width - 49), 1)
         ctx.fillText(half, 0, 0)
         ctx.restore()
       }
@@ -55,9 +64,10 @@ export default function GrainWordmark() {
     mesh.visible = a > 0.001
     if (!mesh.visible) return
     const height = 2 * (camera.position.z - mesh.position.z) * Math.tan(camera.fov * Math.PI / 360)
-    const w = height * Math.min(1.9, 0.86 * size.width / size.height)
-    mesh.scale.set(w, w / 6, 1)
-    mesh.material.opacity = 0.65 * a
+    const aspect = size.width / size.height
+    const w = height * widthRatio(aspect)
+    mesh.scale.set(w, w / 7.6, 1)
+    mesh.material.opacity = 0.61 * a
   })
   return (
     <mesh ref={word} position={[0, WORLD.dnaY, -1.5]} visible={false} renderOrder={-2}>

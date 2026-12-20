@@ -18,15 +18,13 @@ export const FOLLOW_END = 0.823
 // changes substantially, so the husk grows into view around the helix.
 export const PULLBACK = { start: 0.865, end: 0.968, near: 2.06, far: 17.6 }
 
+// Push in on the panicle, orbit at constant height, then follow the
+// stem down to the crown. The crown stays planted at y=0 throughout.
 export const CAM_POS = [
   [0.0, [0.62, 1.60, 3.3]],
-  [0.05, [0.74, 1.61, 3.02]],
-  [0.1, [1.05, 1.62, 2.45]],
-  [0.134, [1.12, 0.88, 2.55]],
-  [0.166, [1.18, 0.82, 2.4]],
-  [0.22, [-0.86, 1.94, 1.96]],
-  [0.27, [-1.34, 2.34, 1.34]],
-  [DESCENT_START, [-0.56, 2.56, 1.58]],
+  [0.105, [0.48, 2.15, 2.17]],
+  [0.195, [-0.18, 2.15, 1.74]],
+  [DESCENT_START, [0.06, 0.48, 1.97]],
   [DESCENT_END, [0.32, -0.27, 1.43]],
   [0.605, [0.28, -0.80, 2.48]],
   [0.655, [0.85, -0.87, 2.23]],
@@ -38,13 +36,9 @@ export const CAM_POS = [
 
 export const CAM_TARGET = [
   [0.0, [-0.76, 1.52, 0]],
-  [0.05, [-0.66, 1.56, 0]],
-  [0.1, [-0.29, 1.76, 0]],
-  [0.134, [-0.05, 0.59, 0]],
-  [0.166, [-0.05, 0.66, 0]],
-  [0.22, [-0.14, 1.88, 0]],
-  [0.27, [-0.21, 2.14, -0.16]],
-  [DESCENT_START, [-0.17, 2.22, -0.20]],
+  [0.105, [0.18, 2.025, -0.05]],
+  [0.195, [-0.16, 2.025, -0.16]],
+  [DESCENT_START, [0.02, 0.37, 0]],
   [DESCENT_END, [0.06, -0.32, 0]],
   [0.605, [0.28, -0.78, 0]],
   [0.646, [0.075, -0.83, 0]],
@@ -58,10 +52,9 @@ export const CAM_TARGET = [
 
 export const CAM_FOV = [
   [0.0, 33.5],
-  [0.1, 31],
-  [0.22, 36],
-  [0.27, 30],
-  [DESCENT_START, 33],
+  [0.105, 31],
+  [0.195, 30],
+  [DESCENT_START, 37],
   [DESCENT_END, 43],
   [0.605, 44],
   [0.655, 43],
@@ -86,35 +79,24 @@ export const CAM_ROLL = [
 
 export const PLANT_ROT = [
   [0.0, 0.34],
-  [0.1, 0.52],
-  [0.22, 1.77],
-  [0.31, 2.04],
+  [0.085, 0.34],
+  [0.216, 2.34],
+  [DESCENT_START, 2.62],
   [0.55, 2.9],
   [0.7, 3.28],
   [1.0, 3.62],
 ]
 
-export const PLANT_Y = [
-  [0.0, 0.0],
-  [0.1, 0.06],
-  [0.2, -0.05],
-  [0.3, 0.05],
-  [0.44, 0.0],
-  [1.0, 0.0],
-]
-
 export const PLANT_SCALE = [
   [0.0, 0.94],
-  [0.12, 1.0],
-  [0.3, 1.02],
-  [0.44, 1.0],
+  [0.105, 1.0],
   [1.0, 1.0],
 ]
 
 /** Panicle ripening: green → straw gold. */
 export const PLANT_MATURE = [
-  [0.17, 0.0],
-  [0.31, 1.0],
+  [0.095, 0.0],
+  [0.193, 1.0],
   [1.0, 1.0],
 ]
 

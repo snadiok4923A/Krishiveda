@@ -75,5 +75,5 @@ export const WORLD = {
   soilFloor: -3.2,
   dnaY: -5.05,
   dnaHeight: 1.7,
-  grainLength: 6,
+  grainLength: 6.35,
 }

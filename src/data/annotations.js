@@ -10,34 +10,34 @@ import { helixPoint } from './helix'
 // in camera order, one at a time, with no intermediate overview.
 export const CALLOUTS = [
   {
-    id: 'culm', group: 'shoot', side: 'right', tone: 'blue',
-    code: 'Part 01', label: 'Culm',
-    text: 'The stem supports the leaves and grain head.',
-    win: [0.112, 0.155],
-  },
-  {
-    id: 'tiller', group: 'shoot', side: 'right', tone: 'sage',
-    code: 'Part 02', label: 'Tiller',
-    text: 'A side shoot grows from the base of the plant.',
-    win: [0.155, 0.196],
-  },
-  {
-    id: 'panicle', group: 'shoot', side: 'right', tone: 'aqua',
-    code: 'Part 03', label: 'Panicle',
+    id: 'panicle', group: 'shoot', side: 'left', tone: 'aqua',
+    code: 'Part 01', label: 'Panicle',
     text: 'Spikelets grow on branches of the panicle.',
-    win: [0.196, 0.241],
+    win: [0.097, 0.142],
   },
   {
     id: 'paddy', group: 'shoot', side: 'left', tone: 'gold',
-    code: 'Part 04', label: 'Paddy grain',
+    code: 'Part 02', label: 'Paddy grain',
     text: 'A protective husk encloses the rice kernel.',
-    win: [0.241, 0.28],
+    win: [0.142, 0.181],
   },
   {
     id: 'flag', group: 'shoot', side: 'right', tone: 'sage',
-    code: 'Part 05', label: 'Flag leaf',
+    code: 'Part 03', label: 'Flag leaf',
     text: 'The top leaf supplies sugars to the grains.',
-    win: [0.28, 0.315],
+    win: [0.181, 0.23],
+  },
+  {
+    id: 'tiller', group: 'shoot', side: 'right', tone: 'sage',
+    code: 'Part 04', label: 'Tiller',
+    text: 'A side shoot grows from the base of the plant.',
+    win: [0.248, 0.283],
+  },
+  {
+    id: 'culm', group: 'shoot', side: 'right', tone: 'blue',
+    code: 'Part 05', label: 'Culm',
+    text: 'The stem supports the leaves and grain head.',
+    win: [0.283, 0.315],
   },
 
   ...NUTRIENTS.map(n => ({

@@ -105,7 +105,11 @@ export default function CameraRig({ mobile = false }) {
       const closeup = THREE.MathUtils.smoothstep(p, 0.652, 0.711)
       const leave = 1 - THREE.MathUtils.smoothstep(p, 0.88, 0.915)
       const macro = portrait * below * leave
-      fov = Math.min(fov, 88 - 31 * opening - (5 + 23 * closeup) * macro)
+      // Maintain the zoom on the panicle on narrow screens. Widen only
+      // after the orbit, as the camera follows the stem to the ground.
+      const shoot = portrait * (1 - THREE.MathUtils.smoothstep(p, 0.213, 0.36))
+      const cap = 88 - 26 * shoot - 5 * opening - (5 + 23 * closeup) * macro
+      fov = Math.min(fov, cap)
     }
     // Keep room on each side for the two columns of anatomy labels.
     const fit = THREE.MathUtils.smoothstep(p, PULLBACK.start, 0.946)

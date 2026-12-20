@@ -101,7 +101,10 @@
   .co--dna:not([data-row="1"])[data-side="right"] { text-align: right; }
 }
 @media (max-aspect-ratio: 93/100) {
-  .co--grain { width: 32vw; }
+  .co--grain { width: 31vw; }
+  .co--grain[data-part="endosperm"] { width: 23vw; }
+  .co--grain[data-side="left"] { text-align: left; }
+  .co--grain[data-side="right"] { text-align: right; }
   .co--uptake { width: 39vw; }
   .co--shoot { width: min(63vw, 295px); }
   .co--uptake[data-row="1"] { width: 26.5vw; }
@@ -116,6 +119,11 @@
   .co--uptake[data-side="right"], .co--shoot[data-side="right"] { text-align: right; }
   .co__label { letter-spacing: .065em; }
   .co__text { line-height: 1.27; }
+}
+@media (max-height: 720px) and (max-aspect-ratio: 93/100) {
+  .co--grain .co__text { font-size: 11px; line-height: 1.16; }
+  .co--grain[data-part="hull"], .co--grain[data-part="germ"] { width: 36vw; }
+  .co--grain[data-part="endosperm"] { width: 25vw; }
 }
 @media (max-height: 500px) {
   .co__text { font-size: 11px; margin-top: 3px; line-height: 1.2; }

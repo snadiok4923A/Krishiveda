@@ -6,6 +6,8 @@ import { clamp } from '../lib/math'
 
 // Keep text in stable columns. Only the two segments and their small end
 // ring follow the projected point on the moving plant.
+const grainHeight = { hull: 0.24, endosperm: 0.577, bran: 0.64, germ: 0.72 }
+const smallGrainHeight = { hull: 0.175, endosperm: 0.566, bran: 0.653, germ: 0.715 }
 const shootHeight = { culm: 0.68, tiller: 0.52, panicle: 0.58, paddy: 0.39, flag: 0.43 }
 
 function layout(c, view, ax, ay, width, height, cell) {
@@ -15,8 +17,19 @@ function layout(c, view, ax, ay, width, height, cell) {
   const shoot = c.group === 'shoot'
   const inset = Math.max(13, (portrait ? 0.04 : 0.055) * w) + (left ? 0 : 12)
   let x, y, tx, ey
-  if (shoot && portrait) {
-    // The lower shoot is in view during the first two steps. During the
+  if (portrait && c.group === 'grain') {
+    // Lead from the outside edges so the text stays clear of the lattice.
+    x = left ? inset : w - inset - width
+    ey = h * smallGrainHeight[c.id]
+    // Reserve room for the chapter, wordmark and button on short phones.
+    if (c.id === 'hull') ey = Math.max(ey, 67 + height)
+    if (c.id === 'endosperm') ey = Math.max(ey, 0.494 * h + 6 + height)
+    if (c.id === 'germ') ey = Math.min(ey, 0.81 * h - 6 - height)
+    const below = c.id === 'germ' || c.id === 'bran'
+    y = below ? ey + 6 : ey - height - 6
+    tx = left ? x : x + width
+  } else if (shoot && portrait) {
+    // The lower shoot is in view during the last two steps. During the
     // close-up of the panicle the empty space is above it instead.
     const lower = c.id === 'culm' || c.id === 'tiller'
     x = left ? inset : w - inset - width
@@ -36,8 +49,8 @@ function layout(c, view, ax, ay, width, height, cell) {
     let edge = 0.285
     if (c.group === 'grain') {
       edge = Math.max(0.255, 0.5 - 0.51 * h / w)
-      const upper = c.id === 'hull' || c.id === 'endosperm'
-      ey = h * (upper ? (portrait ? 0.206 : 0.24) : (portrait ? 0.708 : 0.68))
+      // The section is on the basal end of the tilted grain.
+      ey = h * grainHeight[c.id]
     } else if (c.group === 'dna') {
       edge = portrait ? 0.29 : (left ? 0.448 : 0.187)
       ey = h * (portrait ? 0.605 : 0.19 + 0.305 * c.row)
@@ -126,6 +139,7 @@ export default function Callouts() {
         <div
           key={c.id}
           className={`co co--${c.nutrient ? 'uptake' : c.group}`}
+          data-part={c.id}
           data-side={c.side}
           data-row={c.row}
           ref={put(i, 'label')}

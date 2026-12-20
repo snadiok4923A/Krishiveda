@@ -149,36 +149,17 @@ export function makeSoilMaterial({ floor = -3.2 } = {}) {
     );
 }
 
-export function makeSeedMaterial({
-    colorA,
-    colorB,
-    edge = PALETTE.bone,
-    aperture = 0,
-    noise = 1,
-    translucent = 0,
-    glow = 0,
-} = {}) {
-    return mat(
-        SEED_VERT,
-        SEED_FRAG,
-        {
-            uColorA: { value: C(colorA) },
-            uColorB: { value: C(colorB) },
-            uEdgeColor: { value: C(edge) },
-            uKeyDir: {
-                value: new THREE.Vector3(-0.55, 0.62, 0.56).normalize(),
-            },
-            uKeyColor: { value: C("#dedccd") },
-            uKeyI: { value: 1 },
-            uView: { value: new THREE.Vector2(0, 1) },
-            uAperture: { value: aperture },
-            uGrainNoise: { value: noise },
-            uTranslucent: { value: translucent },
-            uGlow: { value: glow },
-            uReveal: { value: 1 },
-        },
-        { transparent: true, depthWrite: false },
-    );
+export function makeSeedMaterial(layer, low) {
+    return mat(SEED_VERT, SEED_FRAG, {
+        uView: { value: new THREE.Vector2(0, 1) },
+        uSection: { value: 0 },
+        uReveal: { value: 0 },
+    }, {
+        defines: { [layer]: 1, ...(low ? { SIMPLE: 1 } : {}) },
+        transparent: true, depthWrite: false,
+        side: layer === 'SCALE' ? THREE.DoubleSide : THREE.FrontSide,
+        forceSinglePass: true,
+    });
 }
 
 export function makeSkyMaterial() {

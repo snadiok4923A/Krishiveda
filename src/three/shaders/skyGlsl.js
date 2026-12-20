@@ -38,6 +38,29 @@ float cloudDetail(vec3 p) {
 }
 
 void main() {
+  // A broad defocused band of sunset above the green field. It only
+  // reaches the lens as the seed becomes visible around the helix.
+  float dusk = smoothstep(0.907, 0.96, uProgress);
+  if (dusk > 0.0) {
+    vec2 coord = vDir.xy / max(0.12, -vDir.z);
+    float cloud = snoise(vec3(coord * 4.8, 2.1));
+    float ray = coord.y + 0.17 * coord.x - 0.238 + 0.013 * cloud;
+    float sun = exp(-58.0 * ray * ray - 4.9 * pow(abs(coord.x - 0.12), 2.0));
+    float crown = exp(-135.0 * ray * ray - 14.0 * coord.x * coord.x);
+    float leaf = exp(-16.0 * dot(coord - vec2(0.16, -0.145), coord - vec2(0.16, -0.145)));
+    vec3 shade = vec3(0.0013,0.0045,0.0038)
+      + vec3(0.0015,0.017,0.009) * leaf * (0.85 + 0.25 * cloud);
+    vec3 light = vec3(0.285,0.083,0.041) * sun + vec3(0.21,0.102,0.027) * crown;
+    // Soft out-of-focus glints at the bottom edge of the field.
+    vec2 base = coord * 5.4;
+    vec2 cell = floor(base);
+    float glint = snoise(vec3(cell, 3.4));
+    float d = length(fract(base) - 0.5 - 0.22 * vec2(glint, sin(cell.x - cell.y)));
+    shade += vec3(0.023,0.035,0.017) * smoothstep(0.14,0.78,glint)
+      * (1.0 - smoothstep(0.04, 0.29, d)) * (1.0 - smoothstep(-0.28, -0.057, coord.y));
+    gl_FragColor = vec4(mix(subsoil(vDir), shade + light, dusk), 1.0);
+    return;
+  }
   // Match the unlit soil at the top and bottom of the chamber.
   float chamber = (1.0 - smoothstep(-0.025, 0.0, cameraPosition.y))
                 * (1.0 - smoothstep(0.89, 0.922, uProgress));
@@ -51,6 +74,7 @@ void main() {
   float beam = pow(max(0.0, dot(normalize(vDir), normalize(vec3(-0.14, 0.31, -1.0)))), 18.0);
   haze += vec3(0.0023, 0.0022, 0.0019) * beam;
   haze += vec3(0.00052) * snoise(vDir * vec3(4.0, 6.0, 4.0) + uTime * 0.008);
+  haze *= 0.44;
   if (above == 1.0) {
     gl_FragColor = vec4(haze, 1.0);
     return;
