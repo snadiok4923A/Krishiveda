@@ -74,7 +74,7 @@ void main() {
       base *= 1.0 - 0.44 * end;
     #endif
     #ifdef SCALE
-      base *= 1.13 - 0.44 * pow(sin(3.14159 * vUv.x), 3.0);
+      base *= 1.13 - 0.44 * pow(max(0.0, sin(3.14159 * vUv.x)), 3.0);
     #endif
   #elif defined(BRAN)
     base = vec3(0.57,0.293,0.105) * (0.90 + tooth * 0.17);

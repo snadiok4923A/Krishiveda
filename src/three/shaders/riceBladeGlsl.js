@@ -11,7 +11,7 @@ attribute float aPhase;
 uniform vec3 uBendAxis;
 uniform float uGust;
 uniform float uFlutter;
-varying vec2 vBlade;
+centroid varying vec2 vBlade;
 varying vec2 vTraits;
 varying vec3 vWorld;
 varying vec3 vNormal;
@@ -44,7 +44,7 @@ ${SHOOT_LIGHT}
 ${SNOISE}
 uniform float uFade;
 uniform float uMature;
-varying vec2 vBlade;
+centroid varying vec2 vBlade;
 varying vec2 vTraits;
 varying vec3 vWorld;
 varying vec3 vNormal;
@@ -55,7 +55,7 @@ void main() {
   vec3 V = normalize(cameraPosition - vWorld);
   vec3 L = normalize(uSunDir);
   float side = abs(vBlade.x);
-  float t = vBlade.y;
+  float t = clamp(vBlade.y, 0.0, 1.0);
   float age = vTraits.x;
   float tint = vTraits.y;
   float light = dot(N, L);

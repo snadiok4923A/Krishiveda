@@ -4,13 +4,13 @@ export const ROOT_VERT = /* glsl */ `
 attribute float aOrder;
 attribute float aWidth;
 uniform float uViewH;
-varying float vCoverage;
+centroid varying float vCoverage;
 attribute float aTone;
 attribute float aT;
 attribute float aUptake;
 varying vec3 vView;
 varying vec3 vN;
-varying vec4 vRoot;
+centroid varying vec4 vRoot;
 varying float vUptake;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
@@ -30,19 +30,19 @@ export const ROOT_FRAG = /* glsl */ `
 ${ENV_UNIFORMS}
 ${SNOISE}
 uniform float uFade;
-varying float vCoverage;
+centroid varying float vCoverage;
 uniform float uFlow;
 uniform float uSpeedScale;
 uniform float uFocus;
 varying vec3 vView;
 varying vec3 vN;
-varying vec4 vRoot;
+centroid varying vec4 vRoot;
 varying float vUptake;
 void main() {
   vec3 N = normalize(vN);
   vec3 V = normalize(vView);
   vec3 L = normalize(vec3(-0.52, 0.68, 0.64));
-  float t = vRoot.x;
+  float t = clamp(vRoot.x, 0.0, 1.0);
   float fine = min(vRoot.y, 1.0);
   float shade = vRoot.z;
   float diffuse = clamp(0.40 + 0.60 * dot(N,L), 0.0, 1.0);
@@ -73,6 +73,9 @@ void main() {
     float light = (0.48 + 0.24 * diffuse) * (1.0 + 0.10 * ridge);
     color += straw * light * wash * uFlow * ends * closeFade;
   }
-  gl_FragColor = vec4(color, uFade * sqrt(vCoverage));
+  // With MSAA the pixel centre can lie outside a subpixel root triangle.
+  // Negative coverage in sqrt can spread NaN through the bloom mip chain.
+  float alpha = uFade * sqrt(clamp(vCoverage, 0.0, 1.0));
+  gl_FragColor = vec4(max(color, vec3(0.0)), alpha);
 }
 `

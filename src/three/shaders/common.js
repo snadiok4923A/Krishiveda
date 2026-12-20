@@ -147,7 +147,7 @@ vec3 gradeShoot(vec3 light) {
   float luma = dot(light, vec3(0.2126, 0.7152, 0.0722));
   // Lift the main shoot, rolling off the boost on sunlit grain edges.
   float exposure = mix(1.17, 0.98, smoothstep(0.18, 0.90, luma));
-  return exposure * mix(light, vec3(luma), 0.17);
+  return max(vec3(0.0), exposure * mix(light, vec3(luma), 0.17));
 }
 float keyVisibility(vec3 world, vec3 N) {
   vec3 q = (uKeySpace * vec4(world, 1.0)).xyz * 0.5 + 0.5;

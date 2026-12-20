@@ -17,7 +17,7 @@ export const STEM_VERT = /* glsl */ `
 ${ENV_UNIFORMS}
 ${FOG_VERT}
 attribute float aT;
-varying float vT;
+centroid varying float vT;
 varying vec2 vUv;
 varying vec3 vNrm;
 varying vec3 vWorld;
@@ -52,7 +52,7 @@ uniform float uFlow;
 uniform float uFlowSpeed;
 uniform float uFade;
 uniform float uSpec;
-varying float vT;
+centroid varying float vT;
 varying vec2 vUv;
 varying vec3 vNrm;
 varying vec3 vWorld;
@@ -107,7 +107,7 @@ void main() {
   float key = (0.17 + 0.88 * facing * mix(0.2, 1.0, keyVisibility(vWorld, N))) * (1.0 - uDepth);
   vec3 col = base * (ambientTotal + directSun + key * soilContactAO);
 
-  float fres = pow(1.0 - max(dot(N, V), 0.0), 3.2);
+  float fres = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.2);
   col += base * subsurfaceLight(N, V, fres) * 0.25;
 
   /* Specular highlight with waxy cuticle gloss */

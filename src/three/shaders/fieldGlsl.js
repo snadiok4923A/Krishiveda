@@ -10,7 +10,7 @@ uniform float uMature;
 attribute float aTint;
 attribute float aPart;
 attribute float aShade;
-varying vec3 vColor;
+centroid varying vec3 vColor;
 void main() {
   vec3 base = instanceMatrix[3].xyz;
   vec3 p = (instanceMatrix * vec4(position, 1.0)).xyz;
@@ -46,11 +46,11 @@ void main() {
 `
 
 export const FIELD_FRAG = /* glsl */ `
-varying vec3 vColor;
+centroid varying vec3 vColor;
 void main() {
   // The field is opaque. Tag it in the composer's spare alpha channel so
   // even the outer rows level with the hero receive a soft lens blur.
-  gl_FragColor = vec4(vColor, 0.0);
+  gl_FragColor = vec4(max(vColor, vec3(0.0)), 0.0);
 }
 `
 

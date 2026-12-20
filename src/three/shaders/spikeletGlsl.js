@@ -8,7 +8,7 @@ attribute float aInstExposure;
 uniform float uMature;
 varying vec3 vNrm;
 varying vec3 vWorld;
-varying vec3 vLocal;
+centroid varying vec3 vLocal;
 varying float vRand;
 varying float vExposure;
 
@@ -44,7 +44,7 @@ uniform float uMature;
 uniform float uFade;
 varying vec3 vNrm;
 varying vec3 vWorld;
-varying vec3 vLocal;
+centroid varying vec3 vLocal;
 varying float vRand;
 varying float vExposure;
 
@@ -52,7 +52,7 @@ void main() {
   vec3 N = normalize(vNrm);
   vec3 V = normalize(cameraPosition - vWorld);
   vec3 L = normalize(uSunDir);
-  float t = vLocal.y;
+  float t = clamp(vLocal.y, 0.0, 1.0);
   // The two hull halves have a raised keel, a shallow seam and fine
   // lengthwise striations. Filter the striations at distance.
   float x = vLocal.x - 0.026*sin(3.14159*t) + 0.052*pow(max(t,0.0),4.0);
