@@ -69,15 +69,19 @@ function makeField(profile) {
 export default function FieldBackdrop({ profile }) {
   const field = useMemo(() => makeField(profile), [profile])
   const group = useRef()
+  const ground = useRef()
   useEffect(() => field.dispose, [field])
   useFrame(({ camera }) => {
     group.current.visible = scroll.p < 0.88
-    if (group.current.visible) field.update(camera, group.current)
+    if (!group.current.visible) return
+    field.update(camera, group.current)
+    // Fine root hairs and DNA don't write depth. Draw the underside behind
+    // them, switching order while the surface is faded out at ground level.
+    ground.current.renderOrder = camera.position.y < 0 ? -1 : 1
   })
   return (
     <group ref={group}>
-      {/* Composite the fading surface over the root hairs during the descent. */}
-      <mesh geometry={field.ground} material={field.soil} renderOrder={1} />
+      <mesh ref={ground} geometry={field.ground} material={field.soil} />
       {field.rows.map(({ mesh }) => <primitive key={mesh.uuid} object={mesh} />)}
     </group>
   )
