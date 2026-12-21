@@ -1,7 +1,7 @@
 import { useMemo, useRef, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { buildDnaHelix } from './geometry/dna'
-import { makeDnaMaterial, makePointsMaterial } from './fx'
+import { buildDnaHelix, buildDnaSurface } from './geometry/dna'
+import { makeDnaMaterial, makeDnaSurfaceMaterial, makePointsMaterial } from './fx'
 import { cloud, randArray } from './objects'
 import { WORLD } from '../data/story'
 import { FOLLOW_START } from '../data/camera'
@@ -14,6 +14,13 @@ export default function Genome({ profile, roots }) {
   const bundle = useRef()
   const fibres = useMemo(() => buildDnaHelix(roots, profile.tier === 'low'), [profile, roots])
   const material = useMemo(() => makeDnaMaterial(WORLD.dnaHeight), [])
+
+  const surface = useRef()
+  const grains = useMemo(() => buildDnaSurface(profile.tier), [profile.tier])
+  const grainMaterial = useMemo(
+    () => makeDnaSurfaceMaterial(material, profile.reducedMotion),
+    [material, profile.reducedMotion]
+  )
 
   const specks = useMemo(() => {
     const rng = makeRng(433)
@@ -41,11 +48,13 @@ export default function Genome({ profile, roots }) {
   }, [])
 
   useEffect(() => () => {
+    grains.dispose()
+    grainMaterial.dispose()
     fibres.dispose()
     material.dispose()
     specks.geometry.dispose()
     specks.material.dispose()
-  }, [fibres, material, specks])
+  }, [fibres, material, grains, grainMaterial, specks])
 
   useFrame(() => {
     const p = scroll.p
@@ -66,13 +75,16 @@ export default function Genome({ profile, roots }) {
     u.uGather.value = Math.max(smootherstep(FOLLOW_START, 0.756, p), collected)
     u.uTwist.value = Math.max(smootherstep(0.739, 0.811, p), smootherstep(0.16, 0.94, travel))
     u.uOpacity.value = opacity * (1 + 1.7 * rigState.pullback)
-    specks.material.uniforms.uOpacity.value = 0.24 * fadeWindow(p, 0.756, 0.909, 0.056, 0.03)
+    surface.current.visible = u.uTwist.value > 0.2
+    grainMaterial.uniforms.uEmission.value = 1 - smootherstep(0, 0.58, rigState.pullback)
+    specks.material.uniforms.uOpacity.value = 0.14 * fadeWindow(p, 0.756, 0.909, 0.056, 0.03)
     specks.visible = specks.material.uniforms.uOpacity.value > 0.001
   })
 
   return (
     <group ref={bundle} visible={false}>
       <mesh geometry={fibres} material={material} frustumCulled={false} />
+      <points ref={surface} geometry={grains} material={grainMaterial} frustumCulled={false} />
       <primitive object={specks} />
     </group>
   )

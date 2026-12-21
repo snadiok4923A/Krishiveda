@@ -3,7 +3,7 @@ import { envU } from '../lib/env'
 import { PALETTE, C, plantU } from './materials'
 import { POINTS_VERT, POINTS_FRAG } from './shaders/pointsGlsl'
 import { STRAND_VERT, STRAND_FRAG } from './shaders/strandGlsl'
-import { DNA_VERT, DNA_FRAG } from './shaders/dnaGlsl'
+import { DNA_VERT, DNA_FRAG, DNA_SURFACE_VERT, DNA_SURFACE_FRAG } from './shaders/dnaGlsl'
 
 /* Additive / particle materials: everything that glows rather than reflects. */
 
@@ -84,4 +84,12 @@ export function makeDnaMaterial(height) {
     uTwist: { value: 0 },
     uHeat: { value: 0 },
   }, { side: THREE.DoubleSide, forceSinglePass: true })
+}
+
+export function makeDnaSurfaceMaterial(fibres, reducedMotion) {
+  return fx(DNA_SURFACE_VERT, DNA_SURFACE_FRAG, {
+    ...fibres.uniforms,
+    uMotion: { value: reducedMotion ? 0 : 1 },
+    uEmission: { value: 0 },
+  })
 }
