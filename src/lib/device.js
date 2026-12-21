@@ -24,8 +24,6 @@ const PROFILES = {
     high: {
         tier: "high",
         dpr: [1, 1.75],
-        fieldRadius: 10.5,
-        fieldSpacing: 0.74,
         dust: 2400,
         soilMotes: 1700,
         dnaAmbient: 4600,
@@ -38,8 +36,6 @@ const PROFILES = {
     mid: {
         tier: "mid",
         dpr: [1, 1.4],
-        fieldRadius: 9,
-        fieldSpacing: 0.74,
         dust: 1300,
         soilMotes: 900,
         dnaAmbient: 2400,
@@ -52,8 +48,6 @@ const PROFILES = {
     low: {
         tier: "low",
         dpr: [0.85, 1.2],
-        fieldRadius: 7.5,
-        fieldSpacing: 0.85,
         dust: 620,
         soilMotes: 420,
         dnaAmbient: 1100,

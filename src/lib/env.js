@@ -8,12 +8,14 @@
 
 import * as THREE from "three";
 import { sampleTrack, sampleColorTrack, smootherstep, clamp } from "./math";
+import { DESCENT_START } from "../data/timeline";
 
 const c = (hex) => new THREE.Color(hex);
 
 export const envU = {
     uTime: { value: 0 },
     uProgress: { value: 0 },
+    uGroundReveal: { value: 0 },
     /** 0 = above ground, 1 = deep biology */
     uDepth: { value: 0 },
     uFogColor: { value: c("#0e1510") },
@@ -107,6 +109,8 @@ export const envState = {
 export function updateEnv(p, elapsed) {
     envU.uTime.value = elapsed;
     envU.uProgress.value = p;
+    // Leave the specimen on black until the camera approaches the crown.
+    envU.uGroundReveal.value = smootherstep(DESCENT_START - 0.05, DESCENT_START, p);
 
     const depth = smootherstep(0.44, 0.62, p);
     envU.uDepth.value = depth;

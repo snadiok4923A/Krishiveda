@@ -50,6 +50,7 @@ uniform mat4 modelMatrix;
 uniform vec3 uColorMud;
 uniform vec3 uColorWet;
 uniform vec3 uColorAlgae;
+uniform float uGroundReveal;
 
 void main() {
   vec3 ray = vWorld - cameraPosition;
@@ -104,7 +105,7 @@ void main() {
   float grazing = smoothstep(0.003,0.148,cameraPosition.y);
   float focus = grazing * (0.04 + 0.96*bank) * (1.0-smoothstep(1.25,3.5,r));
   color *= mix(1.0, 0.17, smoothstep(0.55,1.28,cameraPosition.y));
-  gl_FragColor = vec4(darkness + color*focus, opacity);
+  gl_FragColor = vec4((darkness + color*focus) * uGroundReveal, opacity);
 }
 `;
 

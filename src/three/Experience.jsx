@@ -154,7 +154,7 @@ export default function Experience({ profile, onReady }) {
                 toneMappingExposure: 0.98,
             }}
             onCreated={({ gl, scene }) => {
-                gl.setClearColor("#050806", 1);
+                gl.setClearColor("#000000", 1);
                 scene.matrixWorldAutoUpdate = true;
             }}
         >

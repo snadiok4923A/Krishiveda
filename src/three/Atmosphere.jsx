@@ -5,7 +5,7 @@ import { makeSkyMaterial, PALETTE } from './materials'
 import { makePointsMaterial } from './fx'
 import { cloud } from './objects'
 import { useDustCloud } from './PaddyPlant'
-import { envState } from '../lib/env'
+import { envState, envU } from '../lib/env'
 import { scroll } from '../lib/scroll'
 import { smootherstep, makeRng } from '../lib/math'
 
@@ -51,9 +51,11 @@ export default function Atmosphere({ profile }) {
   useFrame(({ camera }) => {
     const p = scroll.p
     sky.current.position.copy(camera.position)
+    const reveal = envU.uGroundReveal.value
+    sky.current.visible = reveal > 0
     skyMat.uniforms.uHaze.value = 0.15 + envState.atmo * 0.9
 
-    const air = envState.atmo * (1 - smootherstep(0.515, 0.55, p))
+    const air = reveal * envState.atmo * (1 - smootherstep(0.515, 0.55, p))
     const dens = Math.min(envState.particleDensity, 1)
     dustMat.uniforms.uOpacity.value = (0.032 + 0.084 * dens) * air
     dust.visible = air > 0.01

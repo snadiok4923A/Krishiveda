@@ -46,12 +46,29 @@ function crownRoot(angle, spread, depth, rng, tip) {
   return new THREE.CatmullRomCurve3(smooth)
 }
 
+// Distance is measured from the crown through each fork. The same crest
+// travels from a lateral onto its parent without changing colour or speed.
+function uptakeRoute(index, curve) {
+  const labelled = NUTRIENTS.find(n => n.root === index)
+  const ion = labelled ?? NUTRIENTS[index % NUTRIENTS.length]
+  const count = labelled ? 2 : 1
+  return {
+    count,
+    color: new THREE.Color(ion.tint),
+    phase: (index * 0.618034) % 1,
+    rate: count / curve.getLength(),
+    speed: ion.speed * count,
+    gain: labelled ? 1 : 0.48,
+  }
+}
+
 export function buildRootSystem({ tubes = 25, strands = 210, radial = 5, seed = 23 } = {}) {
   const rng = makeRng(seed)
   const primaries = [], branches = [], parts = [], hairs = []
+  const routes = []
   const positions = [], times = [], shades = []
   const focus = new THREE.Vector3(...ROOT_FOCUS)
-  function addRoot(curve, radius, samples, sides, order) {
+  function addRoot(curve, radius, samples, sides, order, route, start = 0) {
     const phase = TAU * rng()
     const taper = t => radius * (0.105 + 0.895 * (1 - t) ** 1.05)
       * (1 + 0.06 * Math.sin(24 * t + phase) + 0.032 * Math.cos(63 * t))
@@ -59,19 +76,35 @@ export function buildRootSystem({ tubes = 25, strands = 210, radial = 5, seed = 
     g.setAttribute('aWidth', new THREE.BufferAttribute(g.attributes.aT.array.map(taper), 1))
     addConstAttribute(g, 'aOrder', order)
     addConstAttribute(g, 'aTone', 0.64 + 0.36 * rng())
-    // Only the labelled roots carry a moving highlight. All roots share the
-    // same natural surface colour and texture.
-    const vessel = order === 0 && NUTRIENTS.find(n => primaries[n.root] === curve)
-    addConstAttribute(g, 'aUptake', vessel?.speed ?? 0)
+    const { aT } = g.attributes
+    const uptake = new THREE.BufferAttribute(new Float32Array(aT.count * 3), 3)
+    const tint = new THREE.BufferAttribute(new Float32Array(aT.count * 3), 3)
+    if (route) {
+      const { color, phase, rate, speed, gain } = route
+      const length = curve.getLength()
+      for (let i = 0; i < aT.count; i++) {
+        const distance = start + length * aT.getX(i)
+        uptake.setXYZ(i, phase + distance * rate, speed, gain)
+        tint.setXYZ(i, color.r, color.g, color.b)
+      }
+    }
+    g.setAttribute('aUptake', uptake)
+    g.setAttribute('aTint', tint)
     parts.push(g)
+  }
+
+  function addPrimary(root, radius, samples) {
+    const route = uptakeRoute(primaries.length, root)
+    primaries.push(root)
+    routes.push(route)
+    addRoot(root, radius, samples, radial + 1, 0, route)
   }
 
   // The three forward roots carry the filaments the camera will follow.
   for (let i = -1; i <= 1; i++) {
     const tip = focus.clone().add(new THREE.Vector3(i * 0.076, 0.16 + i * 0.025, Math.abs(i) * 0.03))
     const root = crownRoot(-Math.PI / 2 + i * 0.41, 0.57, 1.02, rng, tip)
-    primaries.push(root)
-    addRoot(root, 0.010, 52, radial + 1, 0)
+    addPrimary(root, 0.010, 52)
   }
 
   // Shallow horizontally spreading roots and longer descending ones together
@@ -82,14 +115,14 @@ export function buildRootSystem({ tubes = 25, strands = 210, radial = 5, seed = 
     const reach = shallow ? 0.64 + 0.32 * rng() : 0.12 + 0.63 * rng()
     const depth = shallow ? 0.42 + 0.52 * rng() : 0.92 + 0.87 * rng() - reach * 0.19
     const root = crownRoot(angle, reach, depth, rng)
-    primaries.push(root)
-    addRoot(root, 0.006 + 0.0053 * rng(), 64, radial + 1, 0)
+    addPrimary(root, 0.006 + 0.0053 * rng(), 64)
   }
 
   // Large and fine laterals follow independent directions. Their lengths fall
   // off towards a parent tip, breaking up the silhouette at several scales.
   for (let i = 0; i < strands; i++) {
-    const parent = primaries[i % primaries.length]
+    const index = i % primaries.length
+    const parent = primaries[index]
     const t = 0.09 + 0.84 * rng()
     const angle = rng() * TAU
     const len = (0.13 + 0.28 * rng()) * (1.18 - 0.47 * t)
@@ -97,7 +130,7 @@ export function buildRootSystem({ tubes = 25, strands = 210, radial = 5, seed = 
       .addScaledVector(parent.getTangentAt(t), 0.54).normalize().multiplyScalar(len)
     const branch = lateral(parent.getPointAt(t), delta, rng, 10, 0.073 * len)
     branches.push(branch)
-    addRoot(branch, 0.0017 + 0.0022 * rng(), 19, 4, 1)
+    addRoot(branch, 0.0017 + 0.0022 * rng(), 19, 4, 1, routes[index], t * parent.getLength())
   }
 
   function addHair(hair, shade) {
@@ -171,5 +204,5 @@ export function buildRootSystem({ tubes = 25, strands = 210, radial = 5, seed = 
   strandGeom.setAttribute('aT', new THREE.Float32BufferAttribute(times, 1))
   strandGeom.setAttribute('aRand', new THREE.Float32BufferAttribute(shades, 1))
 
-  return { tubes: tubeGeom, strands: strandGeom, primaries, hairs, focus }
+  return { tubes: tubeGeom, strands: strandGeom, primaries, routes, hairs, focus }
 }

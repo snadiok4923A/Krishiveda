@@ -124,7 +124,7 @@ canvas {
 
 .kv-stage {
   z-index: 0;
-  background: radial-gradient(120% 90% at 50% 8%, #0a120d 0%, #050706 55%, #030403 100%);
+  background: #000;
 }
 
 .kv-layer {

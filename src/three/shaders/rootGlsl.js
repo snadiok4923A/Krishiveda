@@ -7,11 +7,15 @@ uniform float uViewH;
 centroid varying float vCoverage;
 attribute float aTone;
 attribute float aT;
-attribute float aUptake;
+attribute vec3 aUptake;
+attribute vec3 aTint;
 varying vec3 vView;
 varying vec3 vN;
 centroid varying vec4 vRoot;
-varying float vUptake;
+centroid varying float vPhase;
+varying vec4 vPulse;
+uniform float uSpeedScale;
+uniform float uTime;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   // Preserve a soft silhouette when a lateral becomes narrower than a pixel.
@@ -21,7 +25,8 @@ void main() {
   mv.xyz += normalMatrix * normal * (radius - aWidth);
   vView = -mv.xyz;
   vN = normalMatrix * normal;
-  vUptake = aUptake;
+  vPhase = aUptake.x + uTime * uSpeedScale * aUptake.y;
+  vPulse = vec4(aTint, aUptake.z);
   vRoot = vec4(aT, aOrder, aTone, uv.x);
   gl_Position = projectionMatrix * mv;
 }
@@ -32,12 +37,12 @@ ${SNOISE}
 uniform float uFade;
 centroid varying float vCoverage;
 uniform float uFlow;
-uniform float uSpeedScale;
 uniform float uFocus;
 varying vec3 vView;
 varying vec3 vN;
 centroid varying vec4 vRoot;
-varying float vUptake;
+centroid varying float vPhase;
+varying vec4 vPulse;
 void main() {
   vec3 N = normalize(vN);
   vec3 V = normalize(vView);
@@ -64,18 +69,51 @@ void main() {
   color += vec3(0.42,0.38,0.29) * gloss * (1.0 + 0.46*ridge);
   color *= mix(1.0, 0.24, depth) * mix(1.0,0.73,fine) * shade * closeFade;
   color *= 1.0 - 0.55*smoothstep(0.68,1.0,t);
-  // t increases from crown to tip. Move a soft, tapered sheen towards t=0,
-  // keeping the ridges visible and the highlight inside the root silhouette.
-  if (vUptake > 0.0 && uFlow > 0.0) {
-    float phase = fract(2.0 * (t + uTime * uSpeedScale * vUptake) + 7.0 * shade);
-    float wash = smoothstep(0.0, 0.07, phase) * (1.0 - smoothstep(0.07, 0.39, phase));
-    float ends = smoothstep(0.025, 0.13, t) * (1.0 - smoothstep(0.91, 1.0, t));
-    float light = (0.48 + 0.24 * diffuse) * (1.0 + 0.10 * ridge);
-    color += straw * light * wash * uFlow * ends * closeFade;
+  // The crest moves towards smaller distances (up to the crown). Let the
+  // softer trail pick up the surface texture, leaving most fibres ivory.
+  if (vPulse.a > 0.0 && uFlow > 0.0) {
+    float phase = fract(vPhase + 0.5) - 0.5;
+    float head = exp(-4200.0 * phase * phase);
+    float tail = smoothstep(-0.03, 0.0, phase) * (1.0 - smoothstep(0.0, 0.17, phase));
+    float ends = smoothstep(0.02, 0.12, t + fine) * (1.0 - smoothstep(0.90, 1.0, t));
+    float strength = uFlow * vPulse.a * ends * closeFade * (1.0 - depth * 0.65);
+    strength *= mix(1.0, 0.55, fine);
+    float wash = strength * (0.13 + 0.67 * tail + 0.20 * head);
+    color *= mix(vec3(1.0), vPulse.rgb, wash);
+    color += vPulse.rgb * strength * (1.15 * head + 0.47 * tail + 0.018) * (1.0 + 0.12 * ridge);
   }
   // With MSAA the pixel centre can lie outside a subpixel root triangle.
   // Negative coverage in sqrt can spread NaN through the bloom mip chain.
   float alpha = uFade * sqrt(clamp(vCoverage, 0.0, 1.0));
   gl_FragColor = vec4(max(color, vec3(0.0)), alpha);
+}
+`
+
+export const ION_VERT = /* glsl */ `
+attribute vec3 aColor;
+attribute float aT;
+uniform float uFlow;
+uniform float uFocus;
+uniform float uViewH;
+varying vec3 vColor;
+void main() {
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  float depth = smoothstep(-0.24, 0.52, -mv.z-uFocus);
+  float ends = smoothstep(0.02, 0.12, aT) * (1.0 - smoothstep(0.90, 1.0, aT));
+  vColor = aColor * ends * uFlow * (1.0 - 0.75 * depth);
+  // Lift to the visible surface without drawing through foreground roots.
+  mv.xyz += normalize(-mv.xyz) * mix(0.013, 0.004, aT);
+  gl_Position = projectionMatrix * mv;
+  gl_PointSize = clamp(0.018 * uViewH * projectionMatrix[1][1] / max(0.1,-mv.z), 9.0, 27.0);
+}
+`
+
+export const ION_FRAG = /* glsl */ `
+varying vec3 vColor;
+void main() {
+  vec2 p = gl_PointCoord * 2.0 - 1.0;
+  float r2 = dot(p,p);
+  float light = 2.3 * exp(-55.0*r2) + 0.15 * exp(-5.5*r2);
+  gl_FragColor = vec4(vColor * light, 1.0);
 }
 `

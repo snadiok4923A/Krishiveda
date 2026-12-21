@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { envU } from "../lib/env";
-import { FIELD_VERT, FIELD_FRAG } from "./shaders/fieldGlsl";
 import { BLADE_VERT, BLADE_FRAG } from "./shaders/riceBladeGlsl";
 import { STEM_VERT, STEM_FRAG } from "./shaders/stemGlsl";
 import { SPIKELET_VERT, SPIKELET_FRAG } from "./shaders/spikeletGlsl";
@@ -78,15 +77,6 @@ export function makeRiceBladeMaterial() {
             uFade: plantU.uFade,
             uMature: plantU.uMature,
         },
-        { side: THREE.DoubleSide },
-    );
-}
-
-export function makeFieldMaterial() {
-    return mat(
-        FIELD_VERT,
-        FIELD_FRAG,
-        { uWind: plantU.uWind, uMature: plantU.uMature },
         { side: THREE.DoubleSide },
     );
 }

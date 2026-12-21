@@ -78,7 +78,7 @@
   letter-spacing: .16em;
   color: #d0cfc5;
 }
-.co__symbol { text-transform: none; margin-right: .55em; }
+.co__symbol { display: inline-block; white-space: nowrap; text-transform: none; margin-right: .55em; }
 .co__text {
   display: block;
   margin-top: 4px;

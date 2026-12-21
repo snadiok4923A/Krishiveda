@@ -1,6 +1,6 @@
 import { ENV_UNIFORMS, SNOISE, SUBSOIL } from "./common";
 
-// Only atmospheric haze is projected on the sky. The crop is world geometry.
+// Bring in the atmosphere with the ground as the camera descends.
 
 export const SKY_VERT = /* glsl */ `
 varying vec3 vDir;
@@ -15,6 +15,7 @@ ${ENV_UNIFORMS}
 ${SNOISE}
 ${SUBSOIL}
 uniform float uHaze;
+uniform float uGroundReveal;
 varying vec3 vDir;
 
 /* Multi-octave fractal noise for natural volumetric cloud billows */
@@ -69,12 +70,7 @@ void main() {
     return;
   }
   float above = smoothstep(-0.22, 0.0, cameraPosition.y);
-  vec3 haze = mix(vec3(0.0028, 0.0034, 0.0036), vec3(0.00048, 0.00061, 0.00072),
-                  smoothstep(0.0, 0.62, vDir.y));
-  float beam = pow(max(0.0, dot(normalize(vDir), normalize(vec3(-0.14, 0.31, -1.0)))), 18.0);
-  haze += vec3(0.0023, 0.0022, 0.0019) * beam;
-  haze += vec3(0.00052) * snoise(vDir * vec3(4.0, 6.0, 4.0) + uTime * 0.008);
-  haze *= 0.44;
+  vec3 haze = subsoil(vDir) * uGroundReveal;
   if (above == 1.0) {
     gl_FragColor = vec4(haze, 1.0);
     return;
