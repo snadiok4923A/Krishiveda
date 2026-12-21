@@ -123,16 +123,17 @@ export function makeSpikeletMaterial() {
     });
 }
 
-export function makeGroundMaterial() {
+export function makeGroundMaterial(loam) {
     return mat(
         GROUND_VERT,
         GROUND_FRAG,
         {
+            uLoam: { value: loam },
             uColorMud: { value: C(PALETTE.mud) },
             uColorWet: { value: C(PALETTE.wet) },
             uColorAlgae: { value: C(PALETTE.algae) },
         },
-        { side: THREE.DoubleSide },
+        { side: THREE.DoubleSide, transparent: true, forceSinglePass: true },
     );
 }
 

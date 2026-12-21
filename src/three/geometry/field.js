@@ -52,8 +52,7 @@ function buildHill(seed, near, mobile) {
   return hill
 }
 
-// Ripples never lift a root out of the mud. All clumps are planted into the
-// same shallow, nearly level surface, with shade baked into the mesh vertices.
+// The field and hero share one continuous surface, including contact shadows.
 export function buildField(profile) {
   const rng = makeRng(2027)
   const mobile = profile.tier === 'low'
@@ -65,29 +64,45 @@ export function buildField(profile) {
   const directions = new THREE.Quaternion()
   const up = new THREE.Vector3(0, 1, 0)
   const size = new THREE.Vector3()
-  const ground = new THREE.PlaneGeometry(32, 32, mobile ? 112 : 160, mobile ? 112 : 160)
-  ground.rotateX(-Math.PI / 2)
-  const { widthSegments: steps } = ground.parameters
+  // Concentrate vertices in the visible patch around the crown. Keep the
+  // distant rows coarse and the whole grid within 16-bit index limits.
+  const cell = 32 / (mobile ? 96 : 128)
+  const inner = mobile ? 4 : 5
+  const extra = mobile ? 36 : 55
+  const steps = 32 / cell + 2 * extra
+  const fine = cell * inner / (inner + extra)
+  function coordinate(index) {
+    const d = index - steps / 2
+    return Math.abs(d) <= inner + extra ? d * fine : (d - Math.sign(d) * extra) * cell
+  }
+  function gridIndex(value) {
+    const d = Math.abs(value) <= inner * cell ? value / fine : value / cell + Math.sign(value) * extra
+    return Math.round(d + steps / 2)
+  }
+
+  const ground = new THREE.PlaneGeometry(32, 32, steps, steps)
+  // The shader reads slope and material coordinates from the relief map.
+  ground.deleteAttribute('normal')
+  ground.deleteAttribute('uv')
   const vertices = ground.attributes.position
   const contact = new Float32Array(vertices.count)
-  const radii = new Float32Array(vertices.count)
   for (let i = 0; i < vertices.count; i++) {
-    const x = vertices.getX(i), z = vertices.getZ(i)
-    radii[i] = Math.min(1, Math.hypot(x, z) / 16)
-    vertices.setY(i, 0.006 * Math.sin(4.6*x) * Math.cos(3.2*z) + 0.003 * Math.cos(2.4*x + z))
+    const x = coordinate(i % (steps + 1)), z = coordinate(Math.floor(i / (steps + 1)))
+    vertices.setXYZ(i, x, 0, z)
+    contact[i] = Math.exp(-48 * (x*x + z*z))
   }
   function shadow(x, z) {
-    const col = Math.round((x / 32 + 0.5) * steps)
-    const row = Math.round((z / 32 + 0.5) * steps)
-    for (let j = row - 3; j <= row + 3; j++) {
-      for (let k = col - 3; k <= col + 3; k++) {
+    // Use a world-space footprint even where one axis has finer spacing.
+    const left = gridIndex(x - 0.6), right = gridIndex(x + 0.6)
+    const top = gridIndex(z - 0.6), bottom = gridIndex(z + 0.6)
+    for (let j = top; j <= bottom; j++) {
+      for (let k = left; k <= right; k++) {
         const i = j * (steps + 1) + k
         const d2 = (vertices.getX(i) - x) ** 2 + (vertices.getZ(i) - z) ** 2
         contact[i] = Math.max(contact[i], Math.exp(-15 * d2))
       }
     }
   }
-  shadow(0, 0)
   for (let j = -extent; j <= extent; j++) {
     for (let i = -extent; i <= extent; i++) {
       const x = (i + (j & 1) * 0.5 + (rng() - 0.5) * 0.46) * spacing
@@ -109,8 +124,6 @@ export function buildField(profile) {
       shadow(x, z)
     }
   }
-  ground.setAttribute('aT', new THREE.BufferAttribute(radii, 1))
   ground.setAttribute('aContact', new THREE.BufferAttribute(contact, 1))
-  ground.computeVertexNormals()
   return { ground, batches }
 }

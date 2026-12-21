@@ -2,6 +2,7 @@ import { useMemo, useEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { buildField } from './geometry/field'
+import { makeLoamTexture } from './geometry/loam'
 import { makeFieldMaterial, makeGroundMaterial } from './materials'
 import { scroll } from '../lib/scroll'
 
@@ -9,7 +10,8 @@ import { scroll } from '../lib/scroll'
 // narrow camera corridor, so the viewer never passes through an upright stem.
 function makeField(profile) {
   const { ground, batches } = buildField(profile)
-  const soil = makeGroundMaterial()
+  const loam = makeLoamTexture()
+  const soil = makeGroundMaterial(loam)
   const rice = makeFieldMaterial()
   const rows = batches.map(({ geometry, plants }) => {
     const mesh = new THREE.InstancedMesh(geometry, rice, plants.length)
@@ -56,6 +58,7 @@ function makeField(profile) {
       mesh.geometry.dispose()
     }
     ground.dispose()
+    loam.dispose()
     soil.dispose()
     rice.dispose()
   }
@@ -73,7 +76,8 @@ export default function FieldBackdrop({ profile }) {
   })
   return (
     <group ref={group}>
-      <mesh geometry={field.ground} material={field.soil} />
+      {/* Composite the fading surface over the root hairs during the descent. */}
+      <mesh geometry={field.ground} material={field.soil} renderOrder={1} />
       {field.rows.map(({ mesh }) => <primitive key={mesh.uuid} object={mesh} />)}
     </group>
   )
