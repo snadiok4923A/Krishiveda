@@ -4,7 +4,7 @@ import Experience from './three/Experience'
 import Preloader from './ui/Preloader'
 import Hud from './ui/Hud'
 import Overlay from './ui/Overlay'
-import HarvestMark from './ui/HarvestMark'
+import BotTitle from './ui/BotTitle'
 import Callouts from './ui/Callouts'
 import FinalCta from './ui/FinalCta'
 import { detectQuality, supportsWebGL } from './lib/device'
@@ -24,7 +24,7 @@ function Fallback() {
   return (
     <div className="fallback">
       <div>
-        <h1><HarvestMark interactive />KRISHIVEDA</h1>
+        <BotTitle as="h1">KRISHIVEDA</BotTitle>
         <p>Rice crop health and farm planning</p>
         <a className="cta__btn" href={PLATFORM_URL}>
           <span>Explore Now</span>

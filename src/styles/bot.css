@@ -1,0 +1,115 @@
+.bot-title {
+  position: relative;
+  width: max-content;
+  isolation: isolate;
+}
+.bot-title > :is(h1, h2) { z-index: 1; pointer-events: none; }
+
+/* The top of the real wordmark is also the edge the bot hides behind. */
+.bot-stage {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: 100%;
+  height: var(--size);
+  transform: translateY(var(--ledge));
+  clip-path: inset(-300% -100% 0);
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity .16s;
+}
+.bot-stage[inert] { opacity: 0; visibility: hidden; }
+.field-bot {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: block;
+  width: var(--size);
+  height: calc(var(--size) * .83333);
+  background: transparent;
+  padding: 0;
+  border: none;
+  border-radius: 36%;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  will-change: transform;
+  text-indent: 0;
+}
+.field-bot:focus-visible { outline: 1px dashed #edc680; outline-offset: -1px; }
+.field-bot:active { cursor: grabbing; }
+.bot-body { display: block; width: 100%; overflow: visible; pointer-events: none; }
+.bot-eyes { transform-origin: 60px 62px; }
+.bot-aerials { transform-origin: 60px 68px; }
+.bot-joy, .bot-pain, .bot-laugh, .bot-vowel, .bot-cry, .bot-delight,
+.bot-bubble, .bot-song { display: none; }
+.field-bot:is([data-mood="joy"],[data-mood="laugh"],[data-mood="ouch"],[data-mood="cry"]) :is(.bot-gaze,.bot-smile),
+.field-bot[data-mood="sing"] .bot-smile { display: none; }
+.field-bot:is([data-mood="joy"],[data-mood="laugh"]) :is(.bot-joy,.bot-laugh),
+.field-bot:is([data-mood="ouch"],[data-mood="cry"]) .bot-pain,
+.field-bot:is([data-mood="sing"],[data-mood="ouch"]) .bot-vowel,
+.field-bot[data-mood="joy"] .bot-delight,
+.field-bot[data-mood="cry"] .bot-cry { display: inline; }
+.field-bot[data-mood="cry"] .bot-cry g path { animation: bot-drop .52s ease-in infinite; }
+.field-bot[data-mood="cry"] .bot-cry g path + path { animation-delay: -.26s; }
+.field-bot[data-mood="sing"] .bot-vowel { transform-origin: 60px 77px; animation: bot-voice .28s ease-in-out alternate infinite; }
+.field-bot[data-mood="joy"] .bot-delight { animation: bot-heart .75s both; }
+
+.bot-song, .bot-bubble {
+  position: absolute;
+  top: 53%;
+  left: 99%;
+  color: #ffdc92;
+  pointer-events: none;
+}
+.field-bot[data-left] :is(.bot-song, .bot-bubble) { left: auto; right: 99%; }
+.field-bot[data-mood="ouch"] .bot-bubble {
+  display: block;
+  padding: .38em .7em;
+  font: 500 clamp(11px, calc(var(--size) * .21), 17px)/1 var(--font-mono);
+  letter-spacing: -.03em;
+  background: #1a160f;
+  border: 1px solid #edc68099;
+  border-radius: 1em 1em 1em .13em;
+  transform-origin: left bottom;
+  animation: bot-ouch .88s both;
+}
+.field-bot[data-left] .bot-bubble { border-radius: 1em 1em .13em 1em; transform-origin: right bottom; }
+.field-bot[data-mood="sing"] .bot-song { display: block; }
+.bot-song i {
+  position: absolute;
+  bottom: 0;
+  font: 500 clamp(13px, calc(var(--size) * .29), 25px)/1 sans-serif;
+  animation: bot-note 1.15s ease-out infinite both;
+}
+.bot-song i:nth-child(2) { animation-delay: .37s; color: #e7e7cf; }
+.bot-song i:nth-child(3) { animation-delay: .77s; }
+.field-bot[data-left] i { right: 0; --drift: -1.2em; }
+@keyframes bot-note {
+  0% { transform: translate(0, .5em) scale(.7); opacity: 0; }
+  24%, 65% { opacity: 1; }
+  100% { transform: translate(var(--drift,1.2em), -1.4em) rotate(16deg); opacity: 0; }
+}
+@keyframes bot-ouch {
+  from { opacity: 0; transform: translateY(0) scale(.4); }
+  18% { opacity: 1; transform: translateY(-52%) scale(1.12); }
+  30%, 80% { opacity: 1; transform: translateY(-50%); }
+  to { opacity: 0; transform: translateY(-80%); }
+}
+@keyframes bot-heart {
+  from { opacity: 0; transform: translateY(6px); }
+  23%, 60% { opacity: 1; }
+  to { opacity: 0; transform: translateY(-9px); }
+}
+@keyframes bot-drop { to { opacity: 0; transform: translateY(23px); } }
+@keyframes bot-voice { to { transform: scale(.8, .42); } }
+@media (max-width: 700px), (max-height: 500px) {
+  .bot-body { stroke-width: 3.3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bot-stage, .field-bot * { transition: none !important; animation: none !important; }
+  .bot-bubble { transform: translateY(-50%); }
+}

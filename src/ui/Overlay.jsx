@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { NUTRIENTS, TEXT_BLOCKS } from '../data/story'
 import { scroll } from '../lib/scroll'
-import HarvestMark from './HarvestMark'
+import BotTitle from './BotTitle'
 
 /**
  * The editorial layer. Every text block is placed on one paused GSAP timeline of
@@ -83,10 +83,13 @@ export default function Overlay({ entered }) {
                 <span>{b.kicker}</span>
               </p>
             ) : null}
-            <h2 className={`block__title${b.titleSm ? ' block__title--sm' : ''}`}>
-              {b.id === 'hero' && entered && <HarvestMark interactive />}
-              {lines(b.title)}
-            </h2>
+            {b.id === 'hero' ? (
+              <BotTitle active={entered}>{b.title}</BotTitle>
+            ) : (
+              <h2 className={`block__title${b.titleSm ? ' block__title--sm' : ''}`}>
+                {lines(b.title)}
+              </h2>
+            )}
             {b.body ? <p className="block__body">{b.body}</p> : null}
             {b.id === 'roots' && (
               <ul className="uptake-description" aria-label="Water and nutrients moving from root tips to the plant">
