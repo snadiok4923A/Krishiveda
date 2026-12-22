@@ -13,12 +13,16 @@ export function animateBot(stage, title) {
   const eyes = bot.querySelector('.bot-eyes')
   const gaze = bot.querySelector('.bot-gaze')
   const aerials = bot.querySelector('.bot-aerials')
+  const brand = document.querySelector('.hud__brand')
+  const hero = title.closest('.block--hero')
+  const overlay = title.closest('.overlay')
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const voice = botVoice()
   const events = new AbortController()
   const listen = (node, type, action) => node.addEventListener(type, action, { signal: events.signal })
 
   let size, rise, clearance, left, floor, letters
+  let dock, docked = false, travel = 0
   let index = 0, direction = 1
   let x = 0, y = 0, fromX = 0, fromY = 0
   let angle = 0, fromAngle = 0, lookX = 0, lookY = 0
@@ -33,7 +37,8 @@ export function animateBot(stage, title) {
     const font = parseFloat(getComputedStyle(title).fontSize)
     const ledge = (box.height - font) / 2 + font * .115
     left = box.left
-    floor = box.top + ledge
+    // The hero's inner wrapper moves up as it fades. Its parent stays put.
+    floor = (hero?.getBoundingClientRect().top ?? box.top) + ledge
     const range = document.createRange()
     const oldWidth = letters?.at(-1)
     letters = Array.from(title.textContent, (_, i) => {
@@ -49,7 +54,18 @@ export function animateBot(stage, title) {
     clearance = room - size * .83
     rise = Math.min(size * .53, clearance)
     stage.style.setProperty('--size', size + 'px')
-    stage.style.setProperty('--ledge', ledge + 'px')
+    if (brand) {
+      const bounds = brand.getBoundingClientRect()
+      const width = Math.min(size * .7, clamp(Math.min(innerWidth * .032, innerHeight * .05), 23, 44))
+      // Allow for the rotating antennae and the rising music notes, too.
+      dock = {
+        left: bounds.left + width / 2,
+        span: Math.min(bounds.width, Math.max(130, width * 4.5)) - width,
+        floor: bounds.bottom + width * 1.43 + 5,
+        scale: width / size,
+      }
+      overlay.style.setProperty('--bot-clearance', Math.ceil(dock.floor + 12) + 'px')
+    }
     if (!oldWidth || !state) {
       x = letters[index]
     } else {
@@ -184,19 +200,40 @@ export function animateBot(stage, title) {
     eyes.style.transform = `scaleY(${blink})`
     aerials.style.transform = `scaleY(${1 - squash * 1.5})`
     body.style.transform = `rotate(${angle}deg) scale(${1 + squash},${1 - squash})`
-    bot.style.transform = `translate3d(${x - size / 2}px,${-y}px,0)`
+    // Remap the same hop to a shorter path below the brand. Keep its phase
+    // through the move, even if the user reverses direction halfway through.
+    let center = left + x
+    let baseline = floor
+    let scale = 1
+    let lift = y
+    if (dock && travel > 0) {
+      const mix = ease(travel)
+      const fraction = (x - letters[0]) / (letters.at(-1) - letters[0])
+      center += (dock.left + dock.span * fraction - center) * mix
+      baseline += (dock.floor - baseline) * mix
+      scale += (dock.scale - 1) * mix
+      lift *= 1 - .4 * mix
+    }
+    stage.style.transform = `translate3d(${center - size / 2}px,${baseline - size}px,0) scale(${scale})`
+    bot.style.transform = `translateY(${-lift}px)`
   }
 
   function tick(_, delta) {
-    if (motion.matches && duration === Infinity) return
     const dt = Math.min(.15, delta / 1000)
+    // Home can reach scrollY=0 before the smooth-scrolling title reappears.
+    const moving = travel !== Number(docked) && (docked || hero?.style.opacity !== '0')
+    if (moving) {
+      travel = motion.matches ? Number(docked) : clamp(travel + (docked ? 1 : -1) * dt / .56, 0, 1)
+      if (!travel) stage.inert = false
+    }
+    if (motion.matches && duration === Infinity && !moving) return
     elapsed += dt
     paint(dt)
     if (elapsed >= duration) advance()
   }
 
   function greet(event) {
-    if (!active || hiding.has(state) || reactions.has(state)) return
+    if (stage.inert || hiding.has(state) || reactions.has(state)) return
     voice.stop()
     contact = { x: event.clientX, y: event.clientY, lift: Math.max(0, y) }
     leaving = false
@@ -204,7 +241,7 @@ export function animateBot(stage, title) {
   }
 
   function point(event) {
-    if (!active || !event.isPrimary) return
+    if (stage.inert || !event.isPrimary) return
     const px = event.clientX, py = event.clientY
     cursor = { x: px, y: py }
     const near = Math.hypot(px - left - x, py - floor + y + size * .42) < size * .68
@@ -228,15 +265,15 @@ export function animateBot(stage, title) {
   }
 
   function down(event) {
-    if (!event.isPrimary || event.button !== 0 || hiding.has(state)) return
+    if (stage.inert || !event.isPrimary || event.button !== 0 || hiding.has(state)) return
     greet(event)
     dragged = false
-    press = { x: event.clientX, y: event.clientY, distance: 0 }
+    press = { id: event.pointerId, x: event.clientX, y: event.clientY, distance: 0 }
     bot.setPointerCapture(event.pointerId)
   }
 
   function release(event) {
-    if (!event.isPrimary) return
+    if (stage.inert || !event.isPrimary) return
     press = null
     if (event.pointerType !== 'mouse' || event.type === 'pointercancel') {
       cursor = null
@@ -246,7 +283,7 @@ export function animateBot(stage, title) {
   }
 
   function click(event) {
-    if (!active || hiding.has(state) || state === 'cry' || (dragged && event.detail)) return
+    if (stage.inert || hiding.has(state) || state === 'cry' || (dragged && event.detail)) return
     voice.unlock()
     if (!contact) contact = { x: left + x, y: floor - size * .4, lift: y }
     if (event.detail === 0) leaving = true
@@ -265,10 +302,23 @@ export function animateBot(stage, title) {
   }
 
   function sync() {
-    const visible = window.scrollY <= 1 && !document.hidden
+    const visible = !document.hidden
+    const away = Boolean(dock && window.scrollY > 1)
+    if (visible === active && away === docked) return
+    docked = away
+    if (!active) travel = Number(docked)
+    stage.inert = !visible || docked || travel > 0
+    if (stage.inert) {
+      if (press?.id != null && bot.hasPointerCapture(press.id)) bot.releasePointerCapture(press.id)
+      press = cursor = null
+      lookX = lookY = 0
+      if (contact) {
+        voice.stop()
+        resume()
+      }
+    }
     if (visible === active) return
     active = visible
-    stage.inert = !active
     if (active) {
       measure()
       paint(0)
@@ -276,8 +326,6 @@ export function animateBot(stage, title) {
     } else {
       gsap.ticker.remove(tick)
       voice.stop()
-      press = cursor = null
-      if (contact) resume()
     }
   }
 
@@ -287,6 +335,8 @@ export function animateBot(stage, title) {
     hits = index = lookX = lookY = angle = y = 0
     distressed = leaving = dragged = false
     direction = 1
+    travel = Number(docked)
+    stage.inert = docked || document.hidden
     x = letters[0]
     enter('rest', motion.matches ? Infinity : 1)
     paint(0)
@@ -302,6 +352,7 @@ export function animateBot(stage, title) {
   listen(window, 'pointerup', release)
   listen(window, 'pointercancel', release)
   listen(document.documentElement, 'pointerleave', () => {
+    if (stage.inert) return
     cursor = null
     leaving = true
     if (state === 'watch' || state === 'hide') resume()
@@ -311,10 +362,13 @@ export function animateBot(stage, title) {
   listen(window, 'resize', measure)
   const observer = new ResizeObserver(measure)
   observer.observe(title)
+  if (hero) observer.observe(hero)
+  if (brand) observer.observe(brand)
   sync()
   return () => {
     events.abort()
     observer.disconnect()
+    overlay?.style.removeProperty('--bot-clearance')
     gsap.ticker.remove(tick)
     voice.dispose()
   }

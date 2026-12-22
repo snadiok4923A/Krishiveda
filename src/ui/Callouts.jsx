@@ -57,6 +57,8 @@ function layout(c, view, ax, ay, width, height, cell) {
     } else if (c.nutrient) {
       edge = Math.max(0.23, 0.5 - 0.5 * h / w)
       ey = h * (0.226 + 0.247 * c.row)
+      // Short landscape phones need space below the bot and between wrapped notes.
+      if (left && h <= 500) ey = Math.max(ey, 80 + 66 * c.row + height / 2)
     } else {
       edge = c.id === 'flag' ? 0.225 : 0.275
       ey = h * shootHeight[c.id]

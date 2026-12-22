@@ -5,20 +5,20 @@
 }
 .bot-title > :is(h1, h2) { z-index: 1; pointer-events: none; }
 
-/* The top of the real wordmark is also the edge the bot hides behind. */
+/* The lower edge is the ledge the bot ducks behind on the opening title. */
 .bot-stage {
-  position: absolute;
-  bottom: 100%;
+  position: fixed;
+  top: 0;
   left: 0;
-  width: 100%;
+  width: var(--size);
   height: var(--size);
-  transform: translateY(var(--ledge));
-  clip-path: inset(-300% -100% 0);
+  transform-origin: 50% 100%;
+  clip-path: inset(-300% -300% 0);
   pointer-events: none;
-  z-index: 0;
-  transition: opacity .16s;
+  z-index: 4;
 }
-.bot-stage[inert] { opacity: 0; visibility: hidden; }
+.bot-stage[inert] .field-bot { pointer-events: none; touch-action: auto; }
+.bot-stage[inert] .bot-body { stroke-width: 3.5; }
 .field-bot {
   position: absolute;
   left: 0;

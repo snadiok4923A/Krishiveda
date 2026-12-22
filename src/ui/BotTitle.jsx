@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { animateBot } from './botMotion'
 import '../styles/bot.css'
 
-// The lettering is a separate, foreground layer so the mascot can duck behind it.
+// Keep the same mascot alive when the opening title fades and moves off screen.
 export default function BotTitle({ as: Heading = 'h2', active = true, children }) {
   const title = useRef(null)
   const stage = useRef(null)
@@ -13,14 +14,15 @@ export default function BotTitle({ as: Heading = 'h2', active = true, children }
   return (
     <div className="bot-title">
       <Heading ref={title} className={Heading === 'h2' ? 'block__title' : undefined}>{children}</Heading>
-      {active && (
+      {active && createPortal(
         <div className="bot-stage" ref={stage}>
           <button className="field-bot" type="button" aria-label="Play with the Krishiveda bot">
             <Bot />
             <span className="bot-bubble" aria-hidden="true">Ouch!</span>
             <span className="bot-song" aria-hidden="true"><i>♪</i><i>♫</i><i>♪</i></span>
           </button>
-        </div>
+        </div>,
+        document.getElementById('root')
       )}
     </div>
   )

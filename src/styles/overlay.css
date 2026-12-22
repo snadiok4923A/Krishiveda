@@ -156,7 +156,7 @@
 }
 @media (max-aspect-ratio: 6/5) {
   .block:is([data-scene="roots"], [data-scene="dna"], [data-scene="signal"]) {
-    top: max(59px, 8.6vh);
+    top: max(var(--bot-clearance, 59px), 8.6vh);
     left: var(--gut);
     right: auto;
     bottom: auto;
