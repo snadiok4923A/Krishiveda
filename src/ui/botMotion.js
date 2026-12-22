@@ -59,8 +59,7 @@ export function animateBot(stage, title) {
       const width = Math.min(size * .7, clamp(Math.min(innerWidth * .032, innerHeight * .05), 23, 44))
       // Allow for the rotating antennae and the rising music notes, too.
       dock = {
-        left: bounds.left + width / 2,
-        span: Math.min(bounds.width, Math.max(130, width * 4.5)) - width,
+        center: bounds.left + width / 2,
         floor: bounds.bottom + width * 1.43 + 5,
         scale: width / size,
       }
@@ -89,7 +88,7 @@ export function animateBot(stage, title) {
     if (Math.abs(fromAngle) > 180) fromAngle -= Math.sign(fromAngle) * 360
     bot.dataset.action = state
     bot.dataset.mood = state
-    bot.toggleAttribute('data-left', x > letters.at(-1) / 2)
+    bot.toggleAttribute('data-left', !docked && x > letters.at(-1) / 2)
     if (['ouch', 'laugh', 'sing'].includes(state)) voice.play(state)
   }
 
@@ -200,16 +199,14 @@ export function animateBot(stage, title) {
     eyes.style.transform = `scaleY(${blink})`
     aerials.style.transform = `scaleY(${1 - squash * 1.5})`
     body.style.transform = `rotate(${angle}deg) scale(${1 + squash},${1 - squash})`
-    // Remap the same hop to a shorter path below the brand. Keep its phase
-    // through the move, even if the user reverses direction halfway through.
+    // Keep the hop and spin in phase, but land on one spot under the brand.
     let center = left + x
     let baseline = floor
     let scale = 1
     let lift = y
     if (dock && travel > 0) {
       const mix = ease(travel)
-      const fraction = (x - letters[0]) / (letters.at(-1) - letters[0])
-      center += (dock.left + dock.span * fraction - center) * mix
+      center += (dock.center - center) * mix
       baseline += (dock.floor - baseline) * mix
       scale += (dock.scale - 1) * mix
       lift *= 1 - .4 * mix
@@ -306,6 +303,7 @@ export function animateBot(stage, title) {
     const away = Boolean(dock && window.scrollY > 1)
     if (visible === active && away === docked) return
     docked = away
+    if (docked) bot.removeAttribute('data-left')
     if (!active) travel = Number(docked)
     stage.inert = !visible || docked || travel > 0
     if (stage.inert) {
