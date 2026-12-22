@@ -84,7 +84,7 @@ export default function Overlay({ entered }) {
               </p>
             ) : null}
             <h2 className={`block__title${b.titleSm ? ' block__title--sm' : ''}`}>
-              {b.id === 'hero' && entered && <HarvestMark />}
+              {b.id === 'hero' && entered && <HarvestMark interactive />}
               {lines(b.title)}
             </h2>
             {b.body ? <p className="block__body">{b.body}</p> : null}

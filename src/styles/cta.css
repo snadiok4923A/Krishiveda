@@ -24,6 +24,8 @@
   padding: 0 24px;
 }
 
+.preloader__inner .harvest-mark { margin-bottom: -12px; }
+
 .preloader__word {
   font-family: var(--font-display);
   font-weight: 200;
@@ -180,11 +182,20 @@
   background: radial-gradient(120% 100% at 50% 30%, #0d1a12, #040605 70%);
 }
 .fallback h1 {
+  position: relative;
+  width: max-content;
+  text-indent: .34em;
   font-family: var(--font-display);
   font-weight: 200;
   letter-spacing: 0.34em;
-  font-size: clamp(28px, 6vw, 68px);
-  margin: 0 0 18px;
+  font-size: clamp(25px, 6vw, 68px);
+  margin: 0 auto 18px;
+}
+.fallback .harvest-mark {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: .64em;
+  transform: translateX(-50%);
 }
 .fallback p {
   font-family: var(--font-mono);

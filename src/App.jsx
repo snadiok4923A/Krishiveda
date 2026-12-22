@@ -24,8 +24,7 @@ function Fallback() {
   return (
     <div className="fallback">
       <div>
-        <HarvestMark />
-        <h1>KRISHIVEDA</h1>
+        <h1><HarvestMark interactive />KRISHIVEDA</h1>
         <p>Rice crop health and farm planning</p>
         <a className="cta__btn" href={PLATFORM_URL}>
           <span>Explore Now</span>
