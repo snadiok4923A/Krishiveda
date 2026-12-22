@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { NUTRIENTS, TEXT_BLOCKS } from '../data/story'
 import { scroll } from '../lib/scroll'
+import HarvestMark from './HarvestMark'
 
 /**
  * The editorial layer. Every text block is placed on one paused GSAP timeline of
@@ -22,7 +23,7 @@ const lines = (text) =>
     </span>
   ))
 
-export default function Overlay() {
+export default function Overlay({ entered }) {
   const outer = useRef([])
   const inner = useRef([])
 
@@ -83,6 +84,7 @@ export default function Overlay() {
               </p>
             ) : null}
             <h2 className={`block__title${b.titleSm ? ' block__title--sm' : ''}`}>
+              {b.id === 'hero' && entered && <HarvestMark />}
               {lines(b.title)}
             </h2>
             {b.body ? <p className="block__body">{b.body}</p> : null}

@@ -4,6 +4,7 @@ import Experience from './three/Experience'
 import Preloader from './ui/Preloader'
 import Hud from './ui/Hud'
 import Overlay from './ui/Overlay'
+import HarvestMark from './ui/HarvestMark'
 import Callouts from './ui/Callouts'
 import FinalCta from './ui/FinalCta'
 import { detectQuality, supportsWebGL } from './lib/device'
@@ -23,6 +24,7 @@ function Fallback() {
   return (
     <div className="fallback">
       <div>
+        <HarvestMark />
         <h1>KRISHIVEDA</h1>
         <p>Rice crop health and farm planning</p>
         <a className="cta__btn" href={PLATFORM_URL}>
@@ -74,7 +76,7 @@ export default function App() {
 
       <div id="scroll-track" style={{ height: TRACK_HEIGHT }} />
 
-      <Overlay />
+      <Overlay entered={entered} />
       <Callouts />
       <Hud ready={entered} />
 

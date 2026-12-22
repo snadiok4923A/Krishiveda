@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
+import HarvestMark from './HarvestMark'
 
 /**
  * The first thing anyone sees. It holds the word while the scene compiles its
@@ -41,6 +42,7 @@ export default function Preloader({ ready, onDone }) {
   return (
     <div className="preloader" data-done={done ? '1' : '0'} aria-hidden={done}>
       <div className="preloader__inner">
+        {!done && <HarvestMark />}
         <p className="preloader__word">KRISHIVEDA</p>
         <div className="preloader__bar">
           <i ref={fill} />
