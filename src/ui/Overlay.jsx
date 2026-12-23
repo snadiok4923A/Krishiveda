@@ -34,32 +34,46 @@ function HeroSummary({ entered }) {
   useEffect(() => {
     const el = panel.current
     let raf
-    let previous
+    let x = -10000, y = -10000
+    let previous = ''
+    function move(event) {
+      if (event.pointerType === 'touch') return
+      x = event.clientX
+      y = event.clientY
+    }
+    function leave() { x = y = -10000 }
     function tick() {
-      const visible = entered && scroll.target < 0.001 && scroll.p < 0.001 && window.scrollY < 2
-      if (visible !== previous) {
-        el.dataset.active = String(visible)
-        previous = visible
+      const active = entered && scroll.target < 0.003 && scroll.p < 0.003 && window.scrollY < 8
+      const rect = el.getBoundingClientRect()
+      const inside = active && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
+      const key = [active, inside, x, y, rect.width, rect.height].join(',')
+      if (key !== previous) {
+        el.dataset.active = String(active)
+        el.dataset.reveal = String(inside)
+        el.style.setProperty('--spot-x', (x - rect.left) + 'px')
+        el.style.setProperty('--spot-y', (y - rect.top) + 'px')
+        previous = key
       }
       raf = requestAnimationFrame(tick)
     }
+    window.addEventListener('pointermove', move, { passive: true, capture: true })
+    window.addEventListener('blur', leave)
+    document.documentElement.addEventListener('pointerleave', leave)
     tick()
-    return () => cancelAnimationFrame(raf)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('pointermove', move, true)
+      window.removeEventListener('blur', leave)
+      document.documentElement.removeEventListener('pointerleave', leave)
+    }
   }, [entered])
-  function move(event) {
-    if (event.pointerType === 'touch') return
-    const el = panel.current
-    const rect = el.getBoundingClientRect()
-    el.style.setProperty('--spot-x', (event.clientX - rect.left) + 'px')
-    el.style.setProperty('--spot-y', (event.clientY - rect.top) + 'px')
-  }
   const content = () => FEATURES.map(([title, body]) => (
     <div className="hero-summary__item" key={title}>
       <h3>{title}</h3><p>{body}</p>
     </div>
   ))
   return (
-    <aside className="hero-summary" ref={panel} onPointerMove={move} data-active="false" aria-label="Explore Krishiveda features">
+    <aside className="hero-summary" ref={panel} data-active="false" aria-label="Explore Krishiveda features">
       <div className="hero-summary__reveal">{content()}</div>
     </aside>
   )

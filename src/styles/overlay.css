@@ -230,7 +230,7 @@
 }
 .hero-summary[data-active="true"] {
   visibility: visible;
-  pointer-events: auto;
+  pointer-events: none;
 }
 .hero-summary__reveal {
   position: absolute;
@@ -242,10 +242,10 @@
   pointer-events: none;
   opacity: 0;
   transition: opacity .22s ease;
-  -webkit-mask-image: radial-gradient(circle clamp(120px, 15vw, 240px) at var(--spot-x) var(--spot-y), #000 20%, rgba(0,0,0,.65) 50%, transparent 100%);
-  mask-image: radial-gradient(circle clamp(120px, 15vw, 240px) at var(--spot-x) var(--spot-y), #000 20%, rgba(0,0,0,.65) 50%, transparent 100%);
+  -webkit-mask-image: radial-gradient(circle 220px at var(--spot-x) var(--spot-y), #000 20%, rgba(0,0,0,.65) 50%, transparent 100%);
+  mask-image: radial-gradient(circle 220px at var(--spot-x) var(--spot-y), #000 20%, rgba(0,0,0,.65) 50%, transparent 100%);
 }
-.hero-summary[data-active="true"]:hover .hero-summary__reveal { opacity: .92; }
+.hero-summary[data-active="true"][data-reveal="true"] .hero-summary__reveal { opacity: .92; }
 .hero-summary__item h3 {
   margin: 0 0 6px;
   color: #c9d9a3;
@@ -267,4 +267,9 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-summary__reveal { transition: none; }
+}
+
+.hero-summary { z-index: 2; }
+@supports not (mask-image: radial-gradient(circle 220px at 50% 50%, black, transparent)) {
+  .hero-summary__reveal { mask-image: none; }
 }
