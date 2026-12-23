@@ -3,6 +3,7 @@ import gsap from 'gsap'
 import { NUTRIENTS, TEXT_BLOCKS } from '../data/story'
 import { scroll } from '../lib/scroll'
 import BotTitle from './BotTitle'
+import GrainSummary from './GrainSummary'
 
 /**
  * The editorial layer. Every text block is placed on one paused GSAP timeline of
@@ -22,62 +23,6 @@ const lines = (text) =>
       {i < all.length - 1 ? <br /> : null}
     </span>
   ))
-
-const FEATURES = [
-  ['01 / Crop intelligence', 'Identify rice diseases from photos, compare rice varieties and ask AI Doctor.'],
-  ['02 / Farm planning', 'Explore local weather forecasts and estimate fertilizer needs.'],
-  ['03 / Market insight', 'Follow crop market prices to make informed farming decisions.'],
-]
-
-function HeroSummary({ entered }) {
-  const panel = useRef(null)
-  useEffect(() => {
-    const el = panel.current
-    let raf
-    let x = -10000, y = -10000
-    let previous = ''
-    function move(event) {
-      if (event.pointerType === 'touch') return
-      x = event.clientX
-      y = event.clientY
-    }
-    function leave() { x = y = -10000 }
-    function tick() {
-      const active = entered && scroll.target < 0.003 && scroll.p < 0.003 && window.scrollY < 8
-      const rect = el.getBoundingClientRect()
-      const inside = active && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
-      const key = [active, inside, x, y, rect.width, rect.height].join(',')
-      if (key !== previous) {
-        el.dataset.active = String(active)
-        el.dataset.reveal = String(inside)
-        el.style.setProperty('--spot-x', (x - rect.left) + 'px')
-        el.style.setProperty('--spot-y', (y - rect.top) + 'px')
-        previous = key
-      }
-      raf = requestAnimationFrame(tick)
-    }
-    window.addEventListener('pointermove', move, { passive: true, capture: true })
-    window.addEventListener('blur', leave)
-    document.documentElement.addEventListener('pointerleave', leave)
-    tick()
-    return () => {
-      cancelAnimationFrame(raf)
-      window.removeEventListener('pointermove', move, true)
-      window.removeEventListener('blur', leave)
-      document.documentElement.removeEventListener('pointerleave', leave)
-    }
-  }, [entered])
-  const content = () => FEATURES.map(([title, body]) => (
-    <div className="hero-summary__item" key={title}>
-      <h3>{title}</h3><p>{body}</p>
-    </div>
-  ))
-  return (
-    <aside className="hero-summary" ref={panel} data-active="false" aria-label="Explore Krishiveda features">
-      <div className="hero-summary__reveal">{content()}</div>
-    </aside>
-  )
-}
 
 export default function Overlay({ entered }) {
   const outer = useRef([])
@@ -120,7 +65,6 @@ export default function Overlay({ entered }) {
 
   return (
     <div className="overlay">
-      <HeroSummary entered={entered} />
       {TEXT_BLOCKS.map((b, i) => (
         <div
           key={b.id}
@@ -130,6 +74,7 @@ export default function Overlay({ entered }) {
             outer.current[i] = el
           }}
         >
+          {b.id === 'hero' ? <GrainSummary entered={entered} /> : null}
           <div
             ref={(el) => {
               inner.current[i] = el
