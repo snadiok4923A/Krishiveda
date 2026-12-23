@@ -65,6 +65,7 @@ export default function Overlay({ entered }) {
 
   return (
     <div className="overlay">
+      <GrainSummary entered={entered} />
       {TEXT_BLOCKS.map((b, i) => (
         <div
           key={b.id}
@@ -74,7 +75,6 @@ export default function Overlay({ entered }) {
             outer.current[i] = el
           }}
         >
-          {b.id === 'hero' ? <GrainSummary entered={entered} /> : null}
           <div
             ref={(el) => {
               inner.current[i] = el

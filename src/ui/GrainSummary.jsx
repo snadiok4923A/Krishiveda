@@ -50,6 +50,51 @@ export default function GrainSummary({ entered }) {
       box.bottom = r.bottom
       dirty = false
     }
+
+    /* Keep the copy inside the clear sky above the bot's highest hop. */
+    const fit = () => {
+      el.style.removeProperty('font-size')
+      const natural = parseFloat(getComputedStyle(el).fontSize) || 13.5
+      const title = document.querySelector('.block--hero .block__title')
+      const hero = title?.closest('.block--hero')
+      const header = document.querySelector('.hud__chapter')
+      if (!title || !hero) {
+        el.dataset.fit = 'ok'
+        return
+      }
+      const boxRect = title.getBoundingClientRect()
+      const font = parseFloat(getComputedStyle(title).fontSize)
+      const ledge = (boxRect.height - font) / 2 + font * 0.115
+      const floor = hero.getBoundingClientRect().top + ledge
+      const headerBottom = header ? header.getBoundingClientRect().bottom : 0
+      const room = Math.max(26, floor - headerBottom - 3)
+      const size = Math.min(Math.max(34, font * 0.91), room * 0.94, 128)
+      const clearance = room - size * 0.83
+      const rise = Math.min(size * 0.53, clearance)
+      const botTop = floor - size * (5 / 6) - rise
+      const available = botTop - size * 0.12 - 24 - el.getBoundingClientRect().top
+      const MIN = 9
+      if (el.offsetHeight <= available) {
+        el.dataset.fit = 'ok'
+        return
+      }
+      el.style.fontSize = `${MIN}px`
+      if (available <= 0 || el.offsetHeight > available) {
+        el.dataset.fit = 'off'
+        return
+      }
+      /* Shrink only as far as the clear space needs, and never below MIN. */
+      let lo = MIN
+      let hi = natural
+      for (let i = 0; i < 8; i++) {
+        const mid = (lo + hi) / 2
+        el.style.fontSize = `${mid}px`
+        if (el.offsetHeight <= available) lo = mid
+        else hi = mid
+      }
+      el.style.fontSize = `${lo.toFixed(2)}px`
+      el.dataset.fit = 'ok'
+    }
     const invalidate = () => {
       dirty = true
     }
@@ -64,6 +109,7 @@ export default function GrainSummary({ entered }) {
       pointer.present = false
     }
 
+    fit()
     measure()
     window.addEventListener('pointermove', track, { passive: true })
     window.addEventListener('pointerdown', track, { passive: true })
@@ -85,7 +131,10 @@ export default function GrainSummary({ entered }) {
       const dt = Math.min(0.06, last ? (now - last) / 1000 : 0.016)
       last = now
 
-      if (dirty) measure()
+      if (dirty) {
+        fit()
+        measure()
+      }
 
       /* Leave the landing position: switch the effect off in the same frame. */
       const away =
@@ -140,7 +189,7 @@ export default function GrainSummary({ entered }) {
   }, [entered])
 
   return (
-    <div ref={root} className="grain-summary" data-live="0" data-away="0">
+    <div ref={root} className="grain-summary" data-live="0" data-away="0" data-fit="ok">
       <p className="grain-summary__lead">Intelligence for Every Grain</p>
       <div className="grain-summary__grid">
         {ITEMS.map((item) => (
