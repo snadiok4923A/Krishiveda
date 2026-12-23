@@ -29,8 +29,23 @@ const FEATURES = [
   ['03 / Market insight', 'Follow crop market prices to make informed farming decisions.'],
 ]
 
-function HeroSummary() {
+function HeroSummary({ entered }) {
   const panel = useRef(null)
+  useEffect(() => {
+    const el = panel.current
+    let raf
+    let previous
+    function tick() {
+      const visible = entered && scroll.target < 0.001 && scroll.p < 0.001 && window.scrollY < 2
+      if (visible !== previous) {
+        el.dataset.active = String(visible)
+        previous = visible
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    tick()
+    return () => cancelAnimationFrame(raf)
+  }, [entered])
   function move(event) {
     if (event.pointerType === 'touch') return
     const el = panel.current
@@ -44,9 +59,8 @@ function HeroSummary() {
     </div>
   ))
   return (
-    <aside className="hero-summary" ref={panel} onPointerMove={move} aria-label="Explore Krishiveda features">
-      <div className="hero-summary__base">{content()}</div>
-      <div className="hero-summary__reveal" aria-hidden="true">{content()}</div>
+    <aside className="hero-summary" ref={panel} onPointerMove={move} data-active="false" aria-label="Explore Krishiveda features">
+      <div className="hero-summary__reveal">{content()}</div>
     </aside>
   )
 }
@@ -75,13 +89,6 @@ export default function Overlay({ entered }) {
         gsap.set(n, { y: 0 })
       }
 
-      if (b.id === 'hero') {
-        const summary = o.querySelector('.hero-summary')
-        if (summary) {
-          tl.to(summary, { opacity: 0, duration: 0.025, ease: 'power1.in' }, 0)
-          tl.set(summary, { visibility: 'hidden' }, 0.025)
-        }
-      }
       tl.to(o, { opacity: 0, duration: b.out[1] - b.out[0], ease: 'power1.in' }, b.out[0])
       tl.to(n, { y: -26, duration: b.out[1] - b.out[0], ease: 'power1.in' }, b.out[0])
     })
@@ -99,6 +106,7 @@ export default function Overlay({ entered }) {
 
   return (
     <div className="overlay">
+      <HeroSummary entered={entered} />
       {TEXT_BLOCKS.map((b, i) => (
         <div
           key={b.id}
@@ -113,7 +121,6 @@ export default function Overlay({ entered }) {
               inner.current[i] = el
             }}
           >
-            {b.id === 'hero' ? <HeroSummary /> : null}
             {b.kicker ? (
               <p className="block__kicker">
                 <span>{b.kicker}</span>
