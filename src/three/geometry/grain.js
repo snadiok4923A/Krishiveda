@@ -78,17 +78,18 @@ function bristles(count) {
 
 // A folded, shield-shaped embryo, fitted to the curve of the endosperm.
 // The enclosing group supplies the same flattening as the outer shells.
-function embryo(rows) {
-  return sheet(rows, rows, (u, v) => {
-    const t = 0.057 + 0.195 * v
-    const x = 1 - u * 2
-    const arch = Math.sin(Math.PI * v) ** 0.55
-    const a = x * (0.72 - 0.31 * v) * arch + 0.17 * Math.sin(5 * v)
-    const fold = Math.exp(-((x * 3.9 + 0.55 * Math.sin(7 * v)) ** 2))
-    const r = radius(t) * (0.77 + arch * (1 - x * x) * (0.145 - 0.091 * fold))
-    return [r * Math.sin(a), t - 0.5, r * Math.cos(a)]
-  })
+function embryoPoint(u, v) {
+  const t = 0.057 + 0.195 * v
+  const x = 1 - u * 2
+  const arch = Math.sin(Math.PI * v) ** 0.55
+  const a = x * (0.72 - 0.31 * v) * arch + 0.17 * Math.sin(5 * v)
+  const fold = Math.exp(-((x * 3.9 + 0.55 * Math.sin(7 * v)) ** 2))
+  const r = radius(t) * (0.77 + arch * (1 - x * x) * (0.145 - 0.091 * fold))
+  return [r * Math.sin(a), t - 0.5, r * Math.cos(a)]
 }
+
+// The helix and label share this vertex at either mesh resolution.
+export const EMBRYO_FOCUS = new THREE.Vector3(...embryoPoint(0.5, 0.5))
 
 // Two papery scales flare away from the base of the husk.
 function scaleLeaf(side) {
@@ -101,12 +102,13 @@ function scaleLeaf(side) {
 }
 
 export function buildRiceGrain(low) {
+  const germRows = low ? 28 : 48
   const rows = low ? 56 : 94, cols = low ? 90 : 162
   return {
     hull: shell(rows, cols, 1, 1),
     bran: shell(rows, 72, 0.90, 0.16),
     endosperm: shell(rows, 72, 0.775, 0),
-    germ: embryo(low ? 28 : 48),
+    germ: sheet(germRows, germRows, embryoPoint),
     left: scaleLeaf(-1), right: scaleLeaf(1),
     awn: buildTaperedTube(curveFrom([
       [0, 0.48, 0], [0.002, 0.50, 0], [0.007, 0.517, 0.001], [0.015, 0.535, 0.005],

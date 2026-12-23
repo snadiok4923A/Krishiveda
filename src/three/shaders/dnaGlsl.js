@@ -180,7 +180,8 @@ void main() {
   }
 
   vec4 mv = modelViewMatrix * vec4(p,1.0);
-  float pixels = diameter * 0.5*uViewH*projectionMatrix[1][1] / max(0.01,-mv.z);
+  // Shrink the golden grains with the fibre bundle during the macro shot.
+  float pixels = diameter * length(modelViewMatrix[0].xyz) * 0.5*uViewH*projectionMatrix[1][1] / max(0.01,-mv.z);
   gl_Position = projectionMatrix * mv;
   gl_PointSize = clamp(pixels,1.5,64.0);
   alpha *= min(1.0,pixels*pixels/2.25);

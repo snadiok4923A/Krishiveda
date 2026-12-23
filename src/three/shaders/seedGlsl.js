@@ -1,5 +1,5 @@
 import { SNOISE } from './common'
-import { FLAT } from '../geometry/grain'
+import { EMBRYO_FOCUS, FLAT } from '../geometry/grain'
 
 export const SEED_VERT = /* glsl */ `
 varying vec2 vUv;
@@ -39,8 +39,8 @@ void main() {
     #else
       float gap = 0.41;
     #endif
-    // The window starts out wide enough to frame the helix.
-    section -= (1.0 - uSection) * 0.82;
+    // Only open the lower cutaway around the embryo, keeping the tip intact.
+    section -= (1.0 - uSection) * 0.095;
     float edge = max(section, 0.21 * (gap - facing));
     if (edge < 0.0) discard;
     lip = 1.0 - smoothstep(0.0, 0.007, edge);
@@ -104,6 +104,28 @@ void main() {
   colour += glint * pow(max(dot(N, normalize(L + V)), 0.0), 19.0);
   colour += amber * (0.22 * lip + 0.32 * rim + 0.40 * back * back);
   float alpha = uReveal + (1.0 - uReveal) * rim * smoothstep(0.0, 0.25, uReveal);
+  #ifdef GERM
+    // A softly lit, translucent pocket in the fold closes around the helix.
+    // Work in tissue coordinates so the glow follows the rotating cutaway.
+    vec2 centre = vec2(${EMBRYO_FOCUS.x}, ${EMBRYO_FOCUS.y});
+    vec2 q = (vLocal.xy - centre) / vec2(0.028, 0.049);
+    float fold = length(q) + 0.016 * tooth;
+    float boundary = 1.0 - 0.79 * uSection;
+    float d = fold - boundary;
+    float soft = max(0.012, fwidth(d));
+    float edge = 1.0 - smoothstep(0.0, soft * 1.7, abs(d));
+    float aura = exp(-5.0 * abs(d));
+    float openAmount = 1.0 - smoothstep(0.71, 1.0, uSection);
+    float speckle = snoise(vLocal * 590.0);
+    float glints = smoothstep(0.48, 0.89, speckle) * exp(-10.0 * abs(d));
+    vec3 interior = vec3(0.013, 0.004, 0.002) * (1.0 + 0.36 * tooth);
+    colour *= 1.0 - openAmount * (0.27 + 0.07 * speckle);
+    colour = mix(colour, interior, openAmount * (1.0 - smoothstep(-0.08, 0.29, d)));
+    float light = 0.85 + 0.31 * tooth + 0.42 * q.x * q.y;
+    colour += amber * openAmount * (0.57 * edge + 0.20 * aura + 0.73 * glints) * light;
+    colour += vec3(1.0,0.48,0.11) * exp(-12.0 * dot(q,q)) * 1.8 * uSection * openAmount;
+    alpha = uReveal;
+  #endif
   gl_FragColor = vec4(colour * shadow, alpha);
 }
 `

@@ -45,9 +45,9 @@ export const TEXT_BLOCKS = [
   },
   {
     id: 'grain', layout: 'left-low', kicker: 'Seed anatomy',
-    title: 'RICE GRAIN', titleSm: true,
-    sub: 'The embryo carries DNA in its cells.',
-    in: [0.898, 0.912], out: [0.917, 0.934],
+    title: 'RICE EMBRYO', titleSm: true,
+    sub: 'DNA in the nucleus.',
+    in: [0.898, 0.909], out: [0.922, 0.936],
   },
 ]
 

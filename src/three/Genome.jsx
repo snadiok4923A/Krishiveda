@@ -1,4 +1,5 @@
 import { useMemo, useRef, useEffect } from 'react'
+import { Vector3 } from 'three'
 import { useFrame } from '@react-three/fiber'
 import { buildDnaHelix, buildDnaSurface } from './geometry/dna'
 import { makeDnaMaterial, makeDnaSurfaceMaterial, makePointsMaterial } from './fx'
@@ -10,8 +11,9 @@ import { makeRng, smootherstep, fadeWindow, lerp, invlerp } from '../lib/math'
 import { rigState } from './CameraRig'
 import { envU } from '../lib/env'
 
-export default function Genome({ profile, roots }) {
+export default function Genome({ profile, roots, embryo }) {
   const bundle = useRef()
+  const rollAxis = useMemo(() => new Vector3(), [])
   const fibres = useMemo(() => buildDnaHelix(roots, profile.tier === 'low'), [profile, roots])
   const material = useMemo(() => makeDnaMaterial(WORLD.dnaHeight), [])
 
@@ -59,24 +61,38 @@ export default function Genome({ profile, roots }) {
   useFrame(() => {
     const p = envU.uProgress.value
     const u = material.uniforms
-    // Keep the original strands alive inside the translucent endosperm.
-    const opacity = smootherstep(0.53, 0.572, p) * (1 - smootherstep(0.64, 0.94, rigState.pullback))
-    bundle.current.visible = opacity > 0.001
-    if (!bundle.current.visible) return
+    const pull = rigState.pullback
+    const opacity = smootherstep(0.53, 0.572, p) * (1 - smootherstep(0.60, 0.82, pull))
+    const group = bundle.current
+    group.visible = opacity > 0.001
+    if (!group.visible) return
 
     // Track the same cluster at the lens depth in both directions.
     const a = roots.focus
     const travel = invlerp(a.y - 0.005, WORLD.dnaY, rigState.position.y)
-    bundle.current.position.set(a.x, lerp(a.y, WORLD.dnaY, travel), a.z * (1 - travel))
+    if (embryo.active) {
+      // DNA starts in the rotating plant's space. Follow the same point on
+      // the grain in world space without swapping meshes or resetting time.
+      group.parent.worldToLocal(group.position.copy(embryo.centre))
+      group.quaternion.copy(group.parent.quaternion).invert()
+      rollAxis.set(0, 0, 1).applyQuaternion(group.quaternion)
+      group.quaternion.setFromAxisAngle(rollAxis, embryo.tilt)
+      group.scale.setScalar(embryo.scale)
+    } else {
+      group.position.set(a.x, lerp(a.y, WORLD.dnaY, travel), a.z * (1 - travel))
+      group.quaternion.identity()
+      group.scale.setScalar(1)
+    }
     u.uFocus.value = rigState.focus
     // Keep the fibres gathered while the lens is below the root tips.
     const collected = smootherstep(0, 0.16, travel)
     u.uHeat.value = Math.max(smootherstep(0.685, 0.756, p), collected)
     u.uGather.value = Math.max(smootherstep(FOLLOW_START, 0.756, p), collected)
     u.uTwist.value = Math.max(smootherstep(0.739, 0.811, p), smootherstep(0.16, 0.94, travel))
-    u.uOpacity.value = opacity * (1 + 1.7 * rigState.pullback)
+    // Keep the dwindling filaments from piling up into a white spot.
+    u.uOpacity.value = opacity * (1 + 1.7 * pull) * group.scale.x
     surface.current.visible = u.uTwist.value > 0.2
-    grainMaterial.uniforms.uEmission.value = 1 - smootherstep(0, 0.58, rigState.pullback)
+    grainMaterial.uniforms.uEmission.value = 1 - smootherstep(0, 0.58, pull)
     specks.material.uniforms.uOpacity.value = 0.14 * fadeWindow(p, 0.756, 0.909, 0.056, 0.03)
     specks.visible = specks.material.uniforms.uOpacity.value > 0.001
   })

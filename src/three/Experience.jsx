@@ -26,11 +26,11 @@ import { WIND, PLANT_MATURE } from "../data/camera";
 import { sampleTrack } from "../lib/math";
 import { scroll } from "../lib/scroll";
 
-// Draw the descent and uptake with the real camera and postprocessing targets
+// Draw the descent, uptake, embryo close-up and final grain with the real camera
 // while the loader covers the canvas. Hidden meshes otherwise upload their
 // buffers and link their shaders on the first scroll. Only the 3D scene
 // samples these positions, so the page, chapter and labels stay at the top.
-const WARMUP = [0, 0.49, 0.605];
+const WARMUP = [0, 0.49, 0.605, 0.895, 0.97];
 
 function Frame({ onReady }) {
     const gl = useThree((s) => s.gl);
@@ -52,6 +52,7 @@ function Frame({ onReady }) {
 }
 
 function Scene({ profile, onReady }) {
+    const embryo = useMemo(() => ({ active: false, centre: new THREE.Vector3(), tilt: 0, scale: 1 }), []);
     /* the root system is shared: it is drawn, it feeds the nutrient paths, and it
      supplies the actual root hairs that curl into the double helix */
     const roots = useMemo(
@@ -73,9 +74,9 @@ function Scene({ profile, onReady }) {
             <PaddyPlant profile={profile}>
                 <FieldBackdrop profile={profile} />
                 <RootSystem profile={profile} roots={roots} />
-                <Genome profile={profile} roots={roots} />
+                <Genome profile={profile} roots={roots} embryo={embryo} />
             </PaddyPlant>
-            <RiceGrain profile={profile} />
+            <RiceGrain profile={profile} embryo={embryo} />
             <AnchorProjector roots={roots} />
         </>
     );

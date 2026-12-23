@@ -1,7 +1,7 @@
 import { useMemo, useRef, useEffect } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
-import { buildRiceGrain, FLAT, radius } from './geometry/grain'
+import { buildRiceGrain, EMBRYO_FOCUS, FLAT, radius } from './geometry/grain'
 import { addConstAttribute } from './geometry/tube'
 import { makeSeedMaterial } from './materials'
 import { makeStrandMaterial } from './fx'
@@ -14,8 +14,9 @@ import GrainWordmark from './GrainWordmark'
 import GrainLattice from './GrainLattice'
 
 const PERIOD = 76
+const MACRO = 3.3
 
-// Project all four markers on the same elliptical section as the cutaway.
+// Project the shell markers on the same elliptical section as the cutaway.
 function surface(point, view, t, width, side) {
   const r = radius(t) * width
   const front = Math.sqrt(1 - side * side)
@@ -23,7 +24,7 @@ function surface(point, view, t, width, side) {
     FLAT * r * (view.y * front - view.x * side))
 }
 
-export default function RiceGrain({ profile }) {
+export default function RiceGrain({ profile, embryo }) {
   const group = useRef()
   const section = useRef()
   const phase = useRef(0)
@@ -67,8 +68,8 @@ export default function RiceGrain({ profile }) {
   useFrame(({ camera, size }, dt) => {
     const pull = rigState.pullback
     const g = group.current
-    const reveal = smootherstep(0.10, 0.61, pull)
-    g.visible = reveal > 0.001
+    const reveal = smootherstep(0.46, 0.75, pull)
+    embryo.active = g.visible = pull > 0.08
     if (!g.visible) return
 
     if (!profile.reducedMotion) {
@@ -76,8 +77,11 @@ export default function RiceGrain({ profile }) {
     }
     const angle = phase.current
     const tilt = 0.23 + 0.19 * smootherstep(0.52, 1.22, size.width / size.height)
-    g.rotation.set(0.024 * Math.sin(3 * angle), angle + 0.14,
-      (-tilt + 0.034 * Math.sin(2 * angle)) * smootherstep(0.28, 0.94, pull), 'ZXY')
+    embryo.tilt = (-tilt + 0.034 * Math.sin(2 * angle)) * smootherstep(0.22, 0.94, pull)
+    g.rotation.set(0.024 * Math.sin(3 * angle), angle + 0.14, embryo.tilt, 'ZXY')
+    g.position.set(0, WORLD.dnaY, 0)
+    const magnification = THREE.MathUtils.lerp(MACRO, 1, smootherstep(0.13, 0.82, pull))
+    g.scale.setScalar(WORLD.grainLength * magnification)
     g.worldToLocal(eye.copy(camera.position))
     const view = mats.hull.uniforms.uView.value.set(eye.x, eye.z / FLAT).normalize()
     mats.bran.uniforms.uView.value.copy(view)
@@ -86,36 +90,46 @@ export default function RiceGrain({ profile }) {
     surface(anchors.hull, view, 0.727, 1, 0.48)
     surface(anchors.bran, view, 0.356, 0.90, 0.54)
     surface(anchors.endosperm, view, 0.214, 0.775, -0.51)
-    surface(anchors.germ, view, 0.142, 0.88, 0.04)
+    anchors.germ.copy(EMBRYO_FOCUS).applyQuaternion(section.current.quaternion)
+    anchors.germ.z *= FLAT
 
-    // Let the helix show through as the camera comes out of the grain.
-    const cut = smootherstep(0.48, 0.92, pull)
+    // Start with the embryo centred on the existing helix. Ease the pivot
+    // towards the whole grain only once the folds are visible around it.
+    embryo.centre.copy(anchors.germ).applyQuaternion(g.quaternion).multiplyScalar(g.scale.x)
+    g.position.addScaledVector(embryo.centre, smootherstep(0.38, 0.95, pull) - 1)
+    embryo.centre.add(g.position)
+    const closure = smootherstep(0.51, 0.87, pull)
+    embryo.scale = magnification / MACRO * (1 - 0.79 * closure)
+
+    const cut = smootherstep(0.32, 0.80, pull)
     mats.hull.uniforms.uSection.value = cut
     mats.bran.uniforms.uSection.value = cut
     mats.endo.uniforms.uSection.value = cut
     mats.hull.uniforms.uReveal.value = reveal
-    mats.bran.uniforms.uReveal.value = smootherstep(0.16, 0.69, pull)
-    mats.endo.uniforms.uReveal.value = 0.12 * smootherstep(0.13, 0.50, pull) + 0.88 * smootherstep(0.46, 0.96, pull)
-    mats.germ.uniforms.uReveal.value = smootherstep(0.44, 0.83, pull)
+    mats.bran.uniforms.uReveal.value = smootherstep(0.45, 0.73, pull)
+    mats.endo.uniforms.uReveal.value = smootherstep(0.36, 0.78, pull)
+    mats.germ.uniforms.uReveal.value = smootherstep(0.08, 0.40, pull)
+    mats.germ.uniforms.uSection.value = closure
     mats.scale.uniforms.uReveal.value = smootherstep(0.58, 0.92, pull)
     mats.awn.uniforms.uReveal.value = reveal
     mats.bristle.uniforms.uOpacity.value = 0.86 * smootherstep(0.62, 0.95, pull)
     // Once the shell solidifies it also occludes the far side of the lattice.
     mats.hull.depthWrite = pull > 0.75
     mats.endo.depthWrite = pull > 0.95
-  })
+  }, -0.75) // Update the cutaway after the camera, before the DNA and labels.
 
   return (
     <>
       <GrainWordmark />
       <group ref={group} position={[0, WORLD.dnaY, 0]} scale={WORLD.grainLength} visible={false}>
-        <mesh geometry={geo.endosperm} material={mats.endo} renderOrder={1} />
+        {/* Keep the translucent embryo behind the helix (order 0) and the husk in front. */}
+        <mesh geometry={geo.endosperm} material={mats.endo} renderOrder={-1} />
         <mesh geometry={geo.bran} material={mats.bran} renderOrder={3} />
         <mesh geometry={geo.hull} material={mats.hull} renderOrder={4} />
         <mesh geometry={geo.awn} material={mats.awn} renderOrder={5} />
         <group scale={[1, 1, FLAT]}>
           <group ref={section}>
-            <mesh geometry={geo.germ} material={mats.germ} renderOrder={2} />
+            <mesh geometry={geo.germ} material={mats.germ} renderOrder={-0.5} />
             <mesh geometry={geo.left} material={mats.scale} renderOrder={5} />
             <mesh geometry={geo.right} material={mats.scale} renderOrder={5} />
           </group>
