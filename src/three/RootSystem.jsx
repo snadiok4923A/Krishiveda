@@ -8,7 +8,6 @@ import { rigState } from './CameraRig'
 import { makeStrandMaterial } from './fx'
 import { cloud, lines } from './objects'
 import { smootherstep, fadeWindow, lerp } from '../lib/math'
-import { scroll } from '../lib/scroll'
 
 // A single batch of soft pinpoints rides the leading edges of the pulses.
 // Use the same arc lengths as the tube shader and the six leader lines.
@@ -100,7 +99,7 @@ export default function RootSystem({ profile, roots }) {
   )
 
   useFrame(() => {
-    const p = scroll.p
+    const p = envU.uProgress.value
 
     /* the roots grow in as the camera drops, then dissolve into the morph */
     const grown = smootherstep(0.4, 0.56, p)

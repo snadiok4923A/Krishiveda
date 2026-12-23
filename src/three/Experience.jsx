@@ -21,34 +21,31 @@ import RiceGrain from "./RiceGrain";
 import AnchorProjector from "./AnchorProjector";
 import { buildRootSystem } from "./geometry/roots";
 import { plantU } from "./materials";
-import { updateEnv } from "../lib/env";
+import { envU, updateEnv } from "../lib/env";
 import { WIND, PLANT_MATURE } from "../data/camera";
 import { sampleTrack } from "../lib/math";
 import { scroll } from "../lib/scroll";
 
-/**
- * The whole 3D layer.
- *
- * One driver (`Frame`) pushes the scroll position into the shared uniform
- * blocks; every other component then reads those uniforms or `scroll.p`
- * directly. Nothing animates on its own clock, which is what makes the journey
- * reverse exactly when the page is scrolled back up.
- */
+// Draw the descent and uptake with the real camera and postprocessing targets
+// while the loader covers the canvas. Hidden meshes otherwise upload their
+// buffers and link their shaders on the first scroll. Only the 3D scene
+// samples these positions, so the page, chapter and labels stay at the top.
+const WARMUP = [0, 0.49, 0.605];
 
 function Frame({ onReady }) {
     const gl = useThree((s) => s.gl);
-    const painted = useRef(0);
+    const frame = useRef(0);
     useFrame((state) => {
-        const p = scroll.p;
+        const p = WARMUP[frame.current] ?? scroll.p;
         updateEnv(p, state.clock.elapsedTime);
         plantU.uWind.value = sampleTrack(WIND, p);
         plantU.uMature.value = sampleTrack(PLANT_MATURE, p);
         /* drawing-buffer height keeps point sizes stable through the FOV moves */
         plantU.uViewH.value = gl.domElement.height || 1080;
-        /* shaders compile on the first render; three frames in, the field is really there */
-        if (painted.current < 4) {
-            painted.current += 1;
-            if (painted.current === 4 && onReady) onReady();
+        // One complete frame at the real scroll position before revealing it.
+        if (frame.current <= WARMUP.length + 1) {
+            if (frame.current === WARMUP.length + 1) onReady?.();
+            frame.current += 1;
         }
     }, -2);
     return null;
@@ -103,7 +100,7 @@ function Post({ profile }) {
     useFrame(({ camera }) => {
         focus.uniforms.get("focusDistance").value = rigState.focus;
         focus.uniforms.get("softness").value = camera.position.y < 0
-            ? -0.95 * (1 - THREE.MathUtils.smoothstep(scroll.p, 0.674, 0.72))
+            ? -0.95 * (1 - THREE.MathUtils.smoothstep(envU.uProgress.value, 0.674, 0.72))
             : THREE.MathUtils.smoothstep(camera.position.y, 0, 0.46);
     });
     return (

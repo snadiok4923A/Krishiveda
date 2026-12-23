@@ -7,7 +7,7 @@ import { makeRiceBladeMaterial, makeStemMaterial, makeSpikeletMaterial, PALETTE 
 import { instanced, randArray } from './objects'
 import { PLANT_ROT, PLANT_SCALE, PLANT_FADE } from '../data/camera'
 import { sampleTrack, fadeWindow, makeRng } from '../lib/math'
-import { scroll } from '../lib/scroll'
+import { envU } from '../lib/env'
 import { setSpace } from '../lib/anchors'
 import useShootLight from './useShootLight'
 import { plantU } from './materials'
@@ -92,7 +92,7 @@ export default function PaddyPlant({ profile, children }) {
 
   // Transform the shared space before the field checks camera visibility.
   useFrame(({ clock }) => {
-    const p = scroll.p
+    const p = envU.uProgress.value
     const g = space.current
     if (!g) return
     g.rotation.y = sampleTrack(PLANT_ROT, p)

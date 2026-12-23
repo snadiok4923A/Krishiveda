@@ -2,8 +2,7 @@ import * as THREE from 'three'
 import { useThree, useFrame } from '@react-three/fiber'
 import { CAM_POS, CAM_TARGET, CAM_FOV, CAM_ROLL, PULLBACK, FOLLOW_END } from '../data/camera'
 import { sampleVecTrack, sampleTrack } from '../lib/math'
-import { scroll } from '../lib/scroll'
-import { envState } from '../lib/env'
+import { envState, envU } from '../lib/env'
 
 /**
  * Sample the same eased progress as the meshes. Easing world coordinates a
@@ -27,7 +26,7 @@ export default function CameraRig({ mobile = false }) {
 
   useFrame((state) => {
     const { position: eye, target } = rigState
-    const p = scroll.p
+    const p = envU.uProgress.value
     const t = state.clock.elapsedTime
 
     sampleVecTrack(CAM_POS, p, eye)

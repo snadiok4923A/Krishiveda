@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { buildGround } from './geometry/field'
 import { makeLoamTexture } from './geometry/loam'
 import { makeGroundMaterial } from './materials'
-import { scroll } from '../lib/scroll'
+import { envU } from '../lib/env'
 
 // The ground shares the specimen's origin, yaw and scale.
 export default function FieldBackdrop({ profile }) {
@@ -14,7 +14,7 @@ export default function FieldBackdrop({ profile }) {
   useEffect(() => () => loam.dispose(), [loam])
 
   useFrame(({ camera }) => {
-    ground.current.visible = scroll.p < 0.88
+    ground.current.visible = envU.uProgress.value < 0.88
     // Fine root hairs and DNA don't write depth. Draw the underside behind
     // them, switching order while the surface is faded out at ground level.
     ground.current.renderOrder = camera.position.y < 0 ? -1 : 1

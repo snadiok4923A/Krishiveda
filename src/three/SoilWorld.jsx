@@ -5,9 +5,8 @@ import { makeSoilMaterial, PALETTE } from './materials'
 import { makePointsMaterial } from './fx'
 import { cloud, randArray } from './objects'
 import { WORLD } from '../data/story'
-import { envState } from '../lib/env'
+import { envState, envU } from '../lib/env'
 import { makeRng, clamp, smootherstep } from '../lib/math'
-import { scroll } from '../lib/scroll'
 
 // Subsurface soil and the suspended mineral particles around the roots.
 const TOP = -0.05
@@ -70,7 +69,7 @@ export default function SoilWorld({ profile }) {
   )
 
   useFrame(() => {
-    const p = scroll.p
+    const p = envU.uProgress.value
     const dens = clamp(envState.particleDensity, 0, 1.2)
 
     shell.current.visible = p > 0.53 && p < 0.782

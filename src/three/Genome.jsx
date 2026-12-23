@@ -8,7 +8,7 @@ import { FOLLOW_START } from '../data/camera'
 import { setSpace } from '../lib/anchors'
 import { makeRng, smootherstep, fadeWindow, lerp, invlerp } from '../lib/math'
 import { rigState } from './CameraRig'
-import { scroll } from '../lib/scroll'
+import { envU } from '../lib/env'
 
 export default function Genome({ profile, roots }) {
   const bundle = useRef()
@@ -57,7 +57,7 @@ export default function Genome({ profile, roots }) {
   }, [fibres, material, grains, grainMaterial, specks])
 
   useFrame(() => {
-    const p = scroll.p
+    const p = envU.uProgress.value
     const u = material.uniforms
     // Keep the original strands alive inside the translucent endosperm.
     const opacity = smootherstep(0.53, 0.572, p) * (1 - smootherstep(0.64, 0.94, rigState.pullback))
