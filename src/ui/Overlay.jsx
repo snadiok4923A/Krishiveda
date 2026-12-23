@@ -23,6 +23,34 @@ const lines = (text) =>
     </span>
   ))
 
+const FEATURES = [
+  ['01 / Crop intelligence', 'Identify rice diseases from photos, compare rice varieties and ask AI Doctor.'],
+  ['02 / Farm planning', 'Explore local weather forecasts and estimate fertilizer needs.'],
+  ['03 / Market insight', 'Follow crop market prices to make informed farming decisions.'],
+]
+
+function HeroSummary() {
+  const panel = useRef(null)
+  function move(event) {
+    if (event.pointerType === 'touch') return
+    const el = panel.current
+    const rect = el.getBoundingClientRect()
+    el.style.setProperty('--spot-x', (event.clientX - rect.left) + 'px')
+    el.style.setProperty('--spot-y', (event.clientY - rect.top) + 'px')
+  }
+  const content = () => FEATURES.map(([title, body]) => (
+    <div className="hero-summary__item" key={title}>
+      <h3>{title}</h3><p>{body}</p>
+    </div>
+  ))
+  return (
+    <aside className="hero-summary" ref={panel} onPointerMove={move} aria-label="Explore Krishiveda features">
+      <div className="hero-summary__base">{content()}</div>
+      <div className="hero-summary__reveal" aria-hidden="true">{content()}</div>
+    </aside>
+  )
+}
+
 export default function Overlay({ entered }) {
   const outer = useRef([])
   const inner = useRef([])
@@ -47,6 +75,13 @@ export default function Overlay({ entered }) {
         gsap.set(n, { y: 0 })
       }
 
+      if (b.id === 'hero') {
+        const summary = o.querySelector('.hero-summary')
+        if (summary) {
+          tl.to(summary, { opacity: 0, duration: 0.025, ease: 'power1.in' }, 0)
+          tl.set(summary, { visibility: 'hidden' }, 0.025)
+        }
+      }
       tl.to(o, { opacity: 0, duration: b.out[1] - b.out[0], ease: 'power1.in' }, b.out[0])
       tl.to(n, { y: -26, duration: b.out[1] - b.out[0], ease: 'power1.in' }, b.out[0])
     })
@@ -78,6 +113,7 @@ export default function Overlay({ entered }) {
               inner.current[i] = el
             }}
           >
+            {b.id === 'hero' ? <HeroSummary /> : null}
             {b.kicker ? (
               <p className="block__kicker">
                 <span>{b.kicker}</span>
